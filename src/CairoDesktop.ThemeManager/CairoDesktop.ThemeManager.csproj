@@ -15,9 +15,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="$(CairoSource)CairoDesktop.Application\CairoDesktop.Application.csproj" Private="false" />
-    <ProjectReference Include="$(CairoSource)CairoDesktop.Common\CairoDesktop.Common.csproj" Private="false" />
-    <ProjectReference Include="$(CairoSource)CairoDesktop.Interop\CairoDesktop.Interop.csproj" Private="false" />
+    <ProjectReference Include="$(CairoSource)CairoDesktop.Application\CairoDesktop.Application.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
+    <ProjectReference Include="$(CairoSource)CairoDesktop.Common\CairoDesktop.Common.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
+    <ProjectReference Include="$(CairoSource)CairoDesktop.Interop\CairoDesktop.Interop.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net480'">
@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' != 'net480'">
-    <PackageReference Include="System.ComponentModel.Composition" Version="8.0.0" ExcludeAssets="runtime" />
+    <PackageReference Include="System.ComponentModel.Composition" Version="6.0.0" ExcludeAssets="runtime" />
   </ItemGroup>
 
 </Project>
