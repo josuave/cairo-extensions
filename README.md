@@ -36,6 +36,10 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, pick a
 2. Copy `CairoDesktop.ThemeManager.dll` to `%LOCALAPPDATA%\Cairo Desktop\Extensions\`.
 3. Restart Cairo. Uninstall by deleting the DLL.
 
+### Tests
+
+UI tests run Cairo in Windows Sandbox with [xltl](https://github.com/josuave/xltl). See [tests/ThemeManager.E2E](tests/ThemeManager.E2E).
+
 ### Build
 
 ```sh

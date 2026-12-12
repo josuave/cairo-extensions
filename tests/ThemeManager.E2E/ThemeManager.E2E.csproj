@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- xltl targets .NET 11. Override with -p:XltlTfm=net10.0 to compile without the .NET 11 SDK. -->
+    <XltlTfm Condition="'$(XltlTfm)' == ''">net11.0</XltlTfm>
+    <TargetFramework>$(XltlTfm)-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ThemeManager.E2E</RootNamespace>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+    <!-- build-cairo.ps1 publishes Cairo under .cairo; keep it out of this project. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);.cairo/**</DefaultItemExcludes>
+    <!-- The sandbox has no .NET runtime, so Cairo is published self-contained for net10; test the matching extension build. -->
+    <ExtensionTfm>net10.0-windows</ExtensionTfm>
+    <ExtensionProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ThemeManager\CairoDesktop.ThemeManager.csproj</ExtensionProject>
+  </PropertyGroup>
+
+  <!-- Default: packages from the private josuave GitHub Packages feed (see nuget.config).
+       Or build against an xltl checkout: -p:XltlSource=C:\src\xltl -->
+  <ItemGroup Condition="'$(XltlSource)' == ''">
+    <PackageReference Include="Xltl.Xunit" Version="0.1.*-*" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(XltlSource)' != ''">
+    <ProjectReference Include="$(XltlSource)\src\Xltl.Xunit\Xltl.Xunit.csproj" />
+  </ItemGroup>
+  <Import Project="$(XltlSource)\build\XltlAgent.targets" Condition="'$(XltlSource)' != ''" />
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <!-- Build the extension with the tests; it is mapped into the sandbox, not referenced. -->
+  <ItemGroup>
+    <ProjectReference Include="$(ExtensionProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      SetTargetFramework="TargetFramework=$(ExtensionTfm)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xltl" />
+    <Using Include="Xltl.Xunit" />
+    <Using Include="Xltl.Assertions" Static="true" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Where build-cairo.ps1 publishes Cairo (CAIRO_DIR overrides) and where the extension builds (THEMEMANAGER_DIR overrides). -->
+    <AssemblyMetadata Include="CairoDefaultDir" Value="$(MSBuildProjectDirectory)\.cairo\publish" />
+    <AssemblyMetadata Include="ExtensionDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ThemeManager\bin\$(Configuration)\$(ExtensionTfm)'))" />
+  </ItemGroup>
+
+</Project>

@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -101,6 +102,21 @@ namespace CairoDesktop.ThemeManager
             Grid.SetRow(_status, 3);
             root.Children.Add(_status);
 
+            // Stable AutomationIds for UI tests (tests/ThemeManager.E2E).
+            Id(this, "ThemeManagerWindow");
+            Id(_url, "RepoUrl");
+            Id(installButton, "InstallButton");
+            Id(_repos, "RepoList");
+            Id(_themes, "ThemeList");
+            Id(repoUpdate, "UpdateButton");
+            Id(repoUpdateAll, "UpdateAllButton");
+            Id(repoRemove, "RemoveButton");
+            Id(apply, "ApplyButton");
+            Id(_tokenButton, "TokenButton");
+            Id(openFolder, "OpenFolderButton");
+            Id(restart, "RestartButton");
+            Id(_status, "StatusText");
+
             Content = root;
             UpdateTokenButton();
             RefreshRepos();
@@ -117,7 +133,7 @@ namespace CairoDesktop.ThemeManager
             var confirm = MessageBox.Show(this,
                 "Cairo themes are XAML, which can run code when Cairo loads them.\n" +
                 "The installer screens for obvious risks, but only install repos you trust.\n\nInstall " + url + "?",
-                Title, MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+                "Install theme repo?", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
             if (confirm != MessageBoxResult.OK) return;
 
             await Run("Installing " + url + "...", async () =>
@@ -157,7 +173,7 @@ namespace CairoDesktop.ThemeManager
             if (!(_repos.SelectedItem is RepoRow row)) { SetStatus("Select a repo to remove."); return; }
             var confirm = MessageBox.Show(this,
                 $"Remove {row.Repo.Owner}/{row.Repo.Name} and its {row.Repo.Files.Count} theme files?",
-                Title, MessageBoxButton.OKCancel, MessageBoxImage.Question);
+                "Remove theme repo?", MessageBoxButton.OKCancel, MessageBoxImage.Question);
             if (confirm != MessageBoxResult.OK) return;
 
             try
@@ -333,6 +349,8 @@ namespace CairoDesktop.ThemeManager
             return b;
         }
 
+        private static void Id(DependencyObject element, string id) => AutomationProperties.SetAutomationId(element, id);
+
         private static TextBlock Header(string text) =>
             new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
 
@@ -364,6 +382,9 @@ namespace CairoDesktop.ThemeManager
                 string path = string.IsNullOrEmpty(r.SubPath) ? "" : "/" + r.SubPath;
                 Label = $"{r.Owner}/{r.Name}{path}   {r.Branch}@{r.ShortCommit}   ({r.Files.Count})";
             }
+
+            // UI Automation names list items by ToString().
+            public override string ToString() => $"{Repo.Owner}/{Repo.Name}";
         }
 
         private sealed class ThemeRow
@@ -377,6 +398,8 @@ namespace CairoDesktop.ThemeManager
                 Name = name;
                 IsCurrent = current;
             }
+
+            public override string ToString() => Name;
         }
     }
 }
