@@ -12,8 +12,8 @@
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
     <!-- build-cairo.ps1 publishes Cairo under .cairo; keep it out of this project. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);.cairo/**</DefaultItemExcludes>
-    <!-- The sandbox has no .NET runtime, so Cairo is published self-contained for net10; test the matching extension build. -->
-    <ExtensionTfm>net10.0-windows</ExtensionTfm>
+    <!-- The sandbox has no .NET runtime, so Cairo v0.4.434 (net471/net6 only) is published self-contained for net6; test the matching extension build. -->
+    <ExtensionTfm>net6.0-windows</ExtensionTfm>
     <ExtensionProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ThemeManager\CairoDesktop.ThemeManager.csproj</ExtensionProject>
   </PropertyGroup>
 
