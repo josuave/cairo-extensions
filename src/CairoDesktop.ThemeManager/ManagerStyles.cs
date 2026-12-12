@@ -43,9 +43,10 @@ namespace CairoDesktop.ThemeManager
     </Setter>
   </Style>
 
+  <!-- Accent fill plus an outline in the text color: monochrome themes (accent == background) stay readable. -->
   <Style x:Key='TmAccentButton' TargetType='Button' BasedOn='{StaticResource TmButton}'>
     <Setter Property='Background' Value='{DynamicResource MenuTopBorderBrush}' />
-    <Setter Property='BorderBrush' Value='{DynamicResource MenuTopBorderBrush}' />
+    <Setter Property='BorderBrush' Value='{DynamicResource MenuItemForeground}' />
     <Setter Property='FontWeight' Value='SemiBold' />
     <Setter Property='Padding' Value='16,6' />
   </Style>
@@ -95,15 +96,24 @@ namespace CairoDesktop.ThemeManager
           <Setter Property='Template'>
             <Setter.Value>
               <ControlTemplate TargetType='ListBoxItem'>
-                <Border x:Name='b' Background='Transparent' CornerRadius='6' Padding='10,7' SnapsToDevicePixels='True'>
-                  <ContentPresenter />
-                </Border>
+                <Grid>
+                  <Border x:Name='b' Background='Transparent' CornerRadius='6' Padding='10,7' SnapsToDevicePixels='True'>
+                    <ContentPresenter />
+                  </Border>
+                  <!-- Selection outline in the text color, visible even when a theme's highlight matches its background. -->
+                  <Border x:Name='sel' CornerRadius='6' BorderThickness='1' Opacity='0.55' Visibility='Collapsed'
+                          BorderBrush='{DynamicResource MenuItemForeground}' IsHitTestVisible='False' />
+                  <Border x:Name='bar' Width='3' Margin='0,7' HorizontalAlignment='Left' CornerRadius='1.5' Visibility='Collapsed'
+                          Background='{DynamicResource MenuItemForeground}' IsHitTestVisible='False' />
+                </Grid>
                 <ControlTemplate.Triggers>
                   <Trigger Property='IsMouseOver' Value='True'>
                     <Setter TargetName='b' Property='Background' Value='{DynamicResource MenuHeaderHoverBackground}' />
                   </Trigger>
                   <Trigger Property='IsSelected' Value='True'>
                     <Setter TargetName='b' Property='Background' Value='{DynamicResource MenuItemHoverGradient}' />
+                    <Setter TargetName='sel' Property='Visibility' Value='Visible' />
+                    <Setter TargetName='bar' Property='Visibility' Value='Visible' />
                   </Trigger>
                 </ControlTemplate.Triggers>
               </ControlTemplate>

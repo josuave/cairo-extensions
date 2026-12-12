@@ -259,7 +259,7 @@ namespace CairoDesktop.ThemeManager
                 _library.Invalidate();
                 _url.Clear();
                 RefreshRepos(result.Repo.Key);
-                SetStatus(result.Summary() + "\nClick a theme to preview it.");
+                SetStatus(result.Summary());
             });
         }
 
