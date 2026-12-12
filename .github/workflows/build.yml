@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0   # Cairo's projects use Nerdbank.GitVersioning, which needs history
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build src/CairoDesktop.ThemeManager -c Release
+
+      - name: Upload net6.0-windows (default x64 Cairo)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThemeManager-net6.0-windows
+          path: src/CairoDesktop.ThemeManager/bin/Release/net6.0-windows/CairoDesktop.ThemeManager.dll
+
+      - name: Upload net10.0-windows (ARM64 Cairo)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThemeManager-net10.0-windows
+          path: src/CairoDesktop.ThemeManager/bin/Release/net10.0-windows/CairoDesktop.ThemeManager.dll
+
+      - name: Upload net480 (.NET Framework Cairo)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThemeManager-net480
+          path: src/CairoDesktop.ThemeManager/bin/Release/net480/CairoDesktop.ThemeManager.dll
