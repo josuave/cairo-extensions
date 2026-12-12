@@ -64,6 +64,8 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
     public Locator RemoveButton => Manager.GetByAutomationId("RemoveButton");
     public Locator ApplyButton => Manager.GetByAutomationId("ApplyButton");
     public Locator Status => Manager.GetByAutomationId("StatusText");
+    public Locator Header => Manager.GetByAutomationId("Header");
+    public Locator PreviewText => Manager.GetByAutomationId("PreviewText");
 
     public Locator Repo(string ownerSlashName) => RepoList.GetByRole(ControlType.ListItem, ownerSlashName);
     public Locator Theme(string name) => ThemeList.GetByRole(ControlType.ListItem, name);

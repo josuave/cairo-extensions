@@ -1,0 +1,169 @@
+using System.Windows;
+using System.Windows.Markup;
+
+namespace CairoDesktop.ThemeManager
+{
+    /// <summary>
+    /// The window's look, as XAML so it stays readable. Every color is a DynamicResource to a key that
+    /// Cairo themes define (menu/search palette), so swapping in a theme's dictionary restyles the window.
+    /// </summary>
+    internal static class ManagerStyles
+    {
+        private const string Xaml = @"
+<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+                    xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
+
+  <Style x:Key='TmButton' TargetType='Button'>
+    <Setter Property='Foreground' Value='{DynamicResource MenuItemForeground}' />
+    <Setter Property='Background' Value='Transparent' />
+    <Setter Property='BorderBrush' Value='{DynamicResource MenuBorderBrush}' />
+    <Setter Property='Padding' Value='12,5' />
+    <Setter Property='Margin' Value='0,0,6,0' />
+    <Setter Property='Cursor' Value='Hand' />
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='Button'>
+          <Border x:Name='b' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}'
+                  BorderThickness='1' CornerRadius='6' Padding='{TemplateBinding Padding}' SnapsToDevicePixels='True'>
+            <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center' />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property='IsMouseOver' Value='True'>
+              <Setter TargetName='b' Property='Background' Value='{DynamicResource MenuItemHoverGradient}' />
+            </Trigger>
+            <Trigger Property='IsPressed' Value='True'>
+              <Setter TargetName='b' Property='Background' Value='{DynamicResource MenuHeaderPressedGradient}' />
+            </Trigger>
+            <Trigger Property='IsEnabled' Value='False'>
+              <Setter Property='Opacity' Value='0.45' />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key='TmAccentButton' TargetType='Button' BasedOn='{StaticResource TmButton}'>
+    <Setter Property='Background' Value='{DynamicResource MenuTopBorderBrush}' />
+    <Setter Property='BorderBrush' Value='{DynamicResource MenuTopBorderBrush}' />
+    <Setter Property='FontWeight' Value='SemiBold' />
+    <Setter Property='Padding' Value='16,6' />
+  </Style>
+
+  <Style x:Key='TmLinkButton' TargetType='Button' BasedOn='{StaticResource TmButton}'>
+    <Setter Property='BorderBrush' Value='Transparent' />
+    <Setter Property='Padding' Value='8,4' />
+    <Setter Property='Margin' Value='0,0,2,0' />
+    <Setter Property='Opacity' Value='0.8' />
+  </Style>
+
+  <Style x:Key='TmTextBox' TargetType='TextBox'>
+    <Setter Property='Foreground' Value='{DynamicResource SearchResultText}' />
+    <Setter Property='CaretBrush' Value='{DynamicResource SearchResultText}' />
+    <Setter Property='Background' Value='{DynamicResource SearchResultBackground0}' />
+    <Setter Property='BorderBrush' Value='{DynamicResource MenuBorderBrush}' />
+    <Setter Property='Padding' Value='8,6' />
+    <Setter Property='VerticalContentAlignment' Value='Center' />
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='TextBox'>
+          <Border x:Name='b' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}'
+                  BorderThickness='1' CornerRadius='6' Padding='{TemplateBinding Padding}' SnapsToDevicePixels='True'>
+            <ScrollViewer x:Name='PART_ContentHost' VerticalAlignment='Center' />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property='IsKeyboardFocused' Value='True'>
+              <Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource MenuTopBorderBrush}' />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key='TmList' TargetType='ListBox'>
+    <Setter Property='Background' Value='Transparent' />
+    <Setter Property='BorderThickness' Value='0' />
+    <Setter Property='Foreground' Value='{DynamicResource MenuItemForeground}' />
+    <Setter Property='ScrollViewer.HorizontalScrollBarVisibility' Value='Disabled' />
+    <Setter Property='ItemContainerStyle'>
+      <Setter.Value>
+        <Style TargetType='ListBoxItem'>
+          <Setter Property='Foreground' Value='{DynamicResource MenuItemForeground}' />
+          <Setter Property='Margin' Value='0,0,0,3' />
+          <Setter Property='Cursor' Value='Hand' />
+          <Setter Property='Template'>
+            <Setter.Value>
+              <ControlTemplate TargetType='ListBoxItem'>
+                <Border x:Name='b' Background='Transparent' CornerRadius='6' Padding='10,7' SnapsToDevicePixels='True'>
+                  <ContentPresenter />
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property='IsMouseOver' Value='True'>
+                    <Setter TargetName='b' Property='Background' Value='{DynamicResource MenuHeaderHoverBackground}' />
+                  </Trigger>
+                  <Trigger Property='IsSelected' Value='True'>
+                    <Setter TargetName='b' Property='Background' Value='{DynamicResource MenuItemHoverGradient}' />
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key='TmSectionLabel' TargetType='TextBlock'>
+    <Setter Property='Foreground' Value='{DynamicResource MenuItemForeground}' />
+    <Setter Property='Opacity' Value='0.6' />
+    <Setter Property='FontSize' Value='11' />
+    <Setter Property='FontWeight' Value='SemiBold' />
+    <Setter Property='Margin' Value='2,0,0,8' />
+  </Style>
+
+  <DataTemplate x:Key='RepoTemplate'>
+    <StackPanel>
+      <TextBlock Text='{Binding Title}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis' />
+      <TextBlock Text='{Binding Detail}' FontSize='11' Opacity='0.65' TextTrimming='CharacterEllipsis' />
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate x:Key='ThemeTemplate'>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width='Auto' />
+        <ColumnDefinition Width='*' />
+        <ColumnDefinition Width='Auto' />
+      </Grid.ColumnDefinitions>
+      <Border Width='64' Height='26' CornerRadius='5' BorderThickness='1' BorderBrush='#40808080'
+              Background='{Binding SwatchBase}' VerticalAlignment='Center' SnapsToDevicePixels='True'>
+        <Grid Margin='1'>
+          <Grid.RowDefinitions>
+            <RowDefinition Height='8' />
+            <RowDefinition Height='*' />
+          </Grid.RowDefinitions>
+          <Rectangle Fill='{Binding SwatchBar}' />
+          <Rectangle Grid.Row='1' Fill='{Binding SwatchBody}' />
+          <StackPanel Grid.Row='1' Orientation='Horizontal' HorizontalAlignment='Center' VerticalAlignment='Center'>
+            <Ellipse Width='8' Height='8' Margin='2,0' Fill='{Binding SwatchAccent}' />
+            <Ellipse Width='8' Height='8' Margin='2,0' Fill='{Binding SwatchSelect}' />
+            <Ellipse Width='8' Height='8' Margin='2,0' Fill='{Binding SwatchText}' />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <StackPanel Grid.Column='1' Margin='12,0,8,0' VerticalAlignment='Center'>
+        <TextBlock Text='{Binding Name}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis' />
+        <TextBlock Text='{Binding Source}' FontSize='11' Opacity='0.65' TextTrimming='CharacterEllipsis' />
+      </StackPanel>
+      <Border Grid.Column='2' CornerRadius='9' Padding='8,2' VerticalAlignment='Center'
+              Background='{DynamicResource MenuTopBorderBrush}' Visibility='{Binding CurrentVisibility}'>
+        <TextBlock Text='current' FontSize='11' FontWeight='SemiBold' />
+      </Border>
+    </Grid>
+  </DataTemplate>
+</ResourceDictionary>";
+
+        public static ResourceDictionary Create() => (ResourceDictionary)XamlReader.Parse(Xaml);
+    }
+}

@@ -2,6 +2,7 @@ using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -9,25 +10,37 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace CairoDesktop.ThemeManager
 {
-    /// <summary>Code-only WPF window (no XAML) so the extension is a single DLL.</summary>
+    /// <summary>
+    /// Code-built WPF window (styles in <see cref="ManagerStyles"/>), so the extension is a single DLL.
+    /// It is drawn with the current Cairo theme's brushes; selecting a theme previews it on this window only.
+    /// </summary>
     internal sealed class ThemeManagerWindow : Window
     {
         private readonly ThemeRepoService _service;
         private readonly IThemeService _themeService;
         private readonly Settings _settings;
         private readonly ICairoApplication _app;
+        private readonly ThemeLibrary _library;
 
-        private readonly TextBox _url = new TextBox { MinWidth = 380, VerticalContentAlignment = VerticalAlignment.Center };
-        private readonly ListBox _repos = new ListBox { DisplayMemberPath = nameof(RepoRow.Label) };
-        private readonly ListBox _themes = new ListBox { DisplayMemberPath = nameof(ThemeRow.Label) };
-        private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-        private readonly TextBlock _themesHeader = Header("Themes");
+        private readonly Border _base = new Border();
+        private readonly TextBox _url = new TextBox();
+        private readonly TextBlock _urlHint = new TextBlock { Text = "owner/repo  or  https://github.com/owner/repo/tree/branch/folder", IsHitTestVisible = false };
+        private readonly ListBox _repos = new ListBox();
+        private readonly ListBox _themes = new ListBox();
+        private readonly TextBlock _themesLabel = new TextBlock();
+        private readonly TextBlock _subtitle = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _tokenButton;
+        private readonly Button _applyButton;
         private readonly List<Button> _busyButtons = new List<Button>();
+        private string _previewing;
 
         public ThemeManagerWindow(ThemeRepoService service, IThemeService themeService, Settings settings, ICairoApplication app)
         {
@@ -35,75 +48,149 @@ namespace CairoDesktop.ThemeManager
             _themeService = themeService;
             _settings = settings;
             _app = app;
+            _library = new ThemeLibrary(service.Paths);
 
             Title = "Cairo Theme Manager";
-            Width = 760;
-            Height = 520;
-            MinWidth = 600;
-            MinHeight = 380;
+            Width = 860;
+            Height = 600;
+            MinWidth = 640;
+            MinHeight = 420;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            Resources = ManagerStyles.Create();
+            FontSize = 13;
+            SetResourceReference(TextElement.ForegroundProperty, "MenuItemForeground");
 
-            var root = new Grid { Margin = new Thickness(12) };
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            // ---- header ----
+            var title = new TextBlock { Text = "Themes", FontSize = 22, FontWeight = FontWeights.SemiBold };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "MenuHeaderForeground");
+            _subtitle.Opacity = 0.75;
+            _subtitle.Margin = new Thickness(0, 2, 0, 0);
+            _subtitle.SetResourceReference(TextBlock.ForegroundProperty, "MenuHeaderForeground");
+            var headerText = new StackPanel();
+            headerText.Children.Add(title);
+            headerText.Children.Add(_subtitle);
+            var header = new Border { Padding = new Thickness(22, 16, 22, 14), BorderThickness = new Thickness(0, 0, 0, 2), Child = headerText };
+            header.SetResourceReference(Border.BackgroundProperty, "MenuBarBackground");
+            header.SetResourceReference(Border.BorderBrushProperty, "MenuTopBorderBrush");
+            DockPanel.SetDock(header, Dock.Top);
 
-            // Row 0: install bar
-            var install = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-            var installButton = Busy(new Button { Content = "Install", Padding = new Thickness(14, 3, 14, 3), Margin = new Thickness(6, 0, 0, 0), IsDefault = true });
+            // ---- install row ----
+            _url.Style = (Style)Resources["TmTextBox"];
+            _urlHint.Margin = new Thickness(11, 0, 0, 0);
+            _urlHint.VerticalAlignment = VerticalAlignment.Center;
+            _urlHint.Opacity = 0.5;
+            _urlHint.SetResourceReference(TextBlock.ForegroundProperty, "SearchResultText");
+            _url.TextChanged += (s, e) => _urlHint.Visibility = _url.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            var urlHost = new Grid();
+            urlHost.Children.Add(_url);
+            urlHost.Children.Add(_urlHint);
+            var installButton = Busy(Accent("Install"));
+            installButton.IsDefault = true;
+            installButton.Margin = new Thickness(8, 0, 0, 0);
             installButton.Click += async (s, e) => await Install();
+            var install = new DockPanel { Margin = new Thickness(22, 16, 22, 10) };
             DockPanel.SetDock(installButton, Dock.Right);
             install.Children.Add(installButton);
-            install.Children.Add(new TextBlock { Text = "GitHub repo:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-            DockPanel.SetDock(install.Children[1], Dock.Left);
-            _url.ToolTip = "owner/repo, https://github.com/owner/repo, or .../tree/branch/sub/folder";
-            install.Children.Add(_url);
-            Grid.SetRow(install, 0);
-            root.Children.Add(install);
+            install.Children.Add(urlHost);
+            DockPanel.SetDock(install, Dock.Top);
 
-            // Row 1: repos | themes
-            var lists = new Grid();
-            lists.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            lists.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-            lists.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            // ---- footer ----
+            _tokenButton = Link("");
+            _tokenButton.Click += (s, e) => EditToken();
+            var openFolder = Link("Open folder");
+            openFolder.Click += (s, e) => OpenFolder();
+            var restart = Link("Restart Cairo");
+            restart.Click += (s, e) => _app.RestartCairo();
+            _applyButton = Busy(Accent("Apply theme"));
+            _applyButton.Margin = new Thickness(8, 0, 0, 0);
+            _applyButton.Click += (s, e) => ApplySelected();
+            var footerButtons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            footerButtons.Children.Add(_tokenButton);
+            footerButtons.Children.Add(openFolder);
+            footerButtons.Children.Add(restart);
+            footerButtons.Children.Add(_applyButton);
+            var footerGrid = new DockPanel();
+            DockPanel.SetDock(footerButtons, Dock.Right);
+            footerGrid.Children.Add(footerButtons);
+            _status.Opacity = 0.8;
+            _status.Margin = new Thickness(0, 0, 12, 0);
+            footerGrid.Children.Add(_status);
+            var footer = new Border { Padding = new Thickness(22, 12, 22, 14), BorderThickness = new Thickness(0, 1, 0, 0), Child = footerGrid };
+            footer.SetResourceReference(Border.BorderBrushProperty, "MenuSeparator");
+            DockPanel.SetDock(footer, Dock.Bottom);
 
-            var repoUpdate = Busy(SmallButton("Update"));
-            var repoUpdateAll = Busy(SmallButton("Update all"));
-            var repoRemove = Busy(SmallButton("Remove"));
+            // ---- body: sources | themes ----
+            _repos.Style = (Style)Resources["TmList"];
+            _repos.ItemTemplate = (DataTemplate)Resources["RepoTemplate"];
+            _themes.Style = (Style)Resources["TmList"];
+            _themes.ItemTemplate = (DataTemplate)Resources["ThemeTemplate"];
+            VirtualizingPanel.SetIsVirtualizing(_themes, true);
+
+            var showAll = Link("All themes");
+            showAll.Padding = new Thickness(6, 1, 6, 1);
+            showAll.FontSize = 11;
+            showAll.Click += (s, e) => _repos.SelectedItem = null;
+            var sourcesHeader = new DockPanel { Margin = new Thickness(0, 0, 0, 0) };
+            DockPanel.SetDock(showAll, Dock.Right);
+            sourcesHeader.Children.Add(showAll);
+            sourcesHeader.Children.Add(Label("SOURCES"));
+
+            var repoUpdate = Busy(Plain("Update"));
+            var repoUpdateAll = Busy(Plain("Update all"));
+            var repoRemove = Busy(Plain("Remove"));
             repoUpdate.Click += async (s, e) => await UpdateSelected();
             repoUpdateAll.Click += async (s, e) => await UpdateAll();
             repoRemove.Click += (s, e) => RemoveSelected();
-            lists.Children.Add(Column(0, Header("Installed repos"), _repos, repoUpdate, repoUpdateAll, repoRemove));
+            var repoButtons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            repoButtons.Children.Add(repoUpdate);
+            repoButtons.Children.Add(repoUpdateAll);
+            repoButtons.Children.Add(repoRemove);
 
-            var apply = Busy(SmallButton("Apply"));
-            apply.Click += (s, e) => ApplySelected();
-            _themes.MouseDoubleClick += (s, e) => ApplySelected();
-            lists.Children.Add(Column(2, _themesHeader, _themes, apply));
+            var left = new DockPanel();
+            DockPanel.SetDock(sourcesHeader, Dock.Top);
+            DockPanel.SetDock(repoButtons, Dock.Bottom);
+            left.Children.Add(sourcesHeader);
+            left.Children.Add(repoButtons);
+            left.Children.Add(_repos);
+
+            _themesLabel.Style = (Style)Resources["TmSectionLabel"];
+            var right = new DockPanel();
+            DockPanel.SetDock(_themesLabel, Dock.Top);
+            right.Children.Add(_themesLabel);
+            right.Children.Add(_themes);
+
+            var divider = new Border { Width = 1, Margin = new Thickness(16, 0, 16, 0) };
+            divider.SetResourceReference(Border.BackgroundProperty, "MenuSeparator");
+
+            var body = new Grid { Margin = new Thickness(22, 6, 22, 12) };
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MinWidth = 200 });
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            Grid.SetColumn(divider, 1);
+            Grid.SetColumn(right, 2);
+            body.Children.Add(left);
+            body.Children.Add(divider);
+            body.Children.Add(right);
+
+            var dock = new DockPanel();
+            dock.Children.Add(header);
+            dock.Children.Add(footer);
+            dock.Children.Add(install);
+            dock.Children.Add(body);
+
+            // Cairo's menu brushes are translucent; draw them over an opaque base like Cairo's menus over the desktop.
+            var surface = new Border { Child = dock };
+            surface.SetResourceReference(Border.BackgroundProperty, "MenuBackgroundGradient");
+            _base.Child = surface;
+            Content = _base;
 
             _repos.SelectionChanged += (s, e) => RefreshThemes();
-            Grid.SetRow(lists, 1);
-            root.Children.Add(lists);
-
-            // Row 2: footer buttons
-            var footer = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-            _tokenButton = SmallButton("");
-            _tokenButton.Click += (s, e) => EditToken();
-            var openFolder = SmallButton("Open themes folder");
-            openFolder.Click += (s, e) => OpenFolder();
-            var restart = SmallButton("Restart Cairo");
-            restart.Click += (s, e) => _app.RestartCairo();
-            footer.Children.Add(_tokenButton);
-            footer.Children.Add(openFolder);
-            footer.Children.Add(restart);
-            Grid.SetRow(footer, 2);
-            root.Children.Add(footer);
-
-            Grid.SetRow(_status, 3);
-            root.Children.Add(_status);
+            _themes.SelectionChanged += (s, e) => PreviewSelected();
+            _themes.MouseDoubleClick += (s, e) => ApplySelected();
 
             // Stable AutomationIds for UI tests (tests/ThemeManager.E2E).
             Id(this, "ThemeManagerWindow");
+            Id(header, "Header");
             Id(_url, "RepoUrl");
             Id(installButton, "InstallButton");
             Id(_repos, "RepoList");
@@ -111,16 +198,46 @@ namespace CairoDesktop.ThemeManager
             Id(repoUpdate, "UpdateButton");
             Id(repoUpdateAll, "UpdateAllButton");
             Id(repoRemove, "RemoveButton");
-            Id(apply, "ApplyButton");
+            Id(showAll, "AllThemesButton");
+            Id(_applyButton, "ApplyButton");
             Id(_tokenButton, "TokenButton");
             Id(openFolder, "OpenFolderButton");
             Id(restart, "RestartButton");
             Id(_status, "StatusText");
+            Id(_subtitle, "PreviewText");
 
-            Content = root;
             UpdateTokenButton();
             RefreshRepos();
+            SetPreview(null);
             SetStatus("Themes install to " + _service.Paths.ThemesFolder);
+        }
+
+        // ---------- preview ----------
+
+        private void PreviewSelected()
+        {
+            string name = (_themes.SelectedItem as ThemeRow)?.Name;
+            bool isCurrent = name == null || string.Equals(name, _settings.Theme, StringComparison.OrdinalIgnoreCase);
+            SetPreview(isCurrent ? null : name);
+        }
+
+        /// <summary>Restyles this window with a theme (null = the theme Cairo is using now).</summary>
+        private void SetPreview(string theme)
+        {
+            ResourceDictionary dict = theme == null ? null : _library.Get(theme);
+            Resources.MergedDictionaries.Clear();
+            if (dict != null) Resources.MergedDictionaries.Add(dict);
+            _previewing = dict != null ? theme : null;
+
+            bool dark = dict != null ? ThemeLibrary.IsDark(dict) : !(TryFindResource("EnableDarkMode") is bool b) || b;
+            _base.Background = ThemeLibrary.BaseFor(dark);
+
+            if (_previewing != null)
+                _subtitle.Text = $"Previewing {_previewing}. Click Apply theme to use it.";
+            else if (theme != null)
+                _subtitle.Text = $"No preview for {theme}.";
+            else
+                _subtitle.Text = $"Current theme: {_settings.Theme}. Click a theme to preview it here.";
         }
 
         // ---------- actions ----------
@@ -139,18 +256,20 @@ namespace CairoDesktop.ThemeManager
             await Run("Installing " + url + "...", async () =>
             {
                 InstallResult result = await _service.InstallAsync(url);
+                _library.Invalidate();
                 _url.Clear();
                 RefreshRepos(result.Repo.Key);
-                SetStatus(result.Summary() + "\nPick a theme and click Apply.");
+                SetStatus(result.Summary() + "\nClick a theme to preview it.");
             });
         }
 
         private async Task UpdateSelected()
         {
-            if (!(_repos.SelectedItem is RepoRow row)) { SetStatus("Select a repo to update."); return; }
-            await Run("Checking " + row.Repo.Owner + "/" + row.Repo.Name + "...", async () =>
+            if (!(_repos.SelectedItem is RepoRow row)) { SetStatus("Select a source to update."); return; }
+            await Run("Checking " + row.Title + "...", async () =>
             {
                 InstallResult result = await _service.UpdateAsync(row.Repo);
+                if (result.Changed) _library.Invalidate();
                 RefreshRepos(row.Repo.Key);
                 SetStatus(result.Summary() + ReapplyIfCurrentChanged(result));
             });
@@ -158,35 +277,38 @@ namespace CairoDesktop.ThemeManager
 
         private async Task UpdateAll()
         {
-            await Run("Checking all repos...", async () =>
+            await Run("Checking all sources...", async () =>
             {
                 List<InstallResult> results = await _service.UpdateAllAsync();
+                if (results.Any(r => r.Changed)) _library.Invalidate();
                 RefreshRepos();
                 SetStatus(results.Count == 0
-                    ? "No repos installed."
+                    ? "No sources installed."
                     : string.Join("\n", results.Select(r => r.Summary())) + string.Concat(results.Select(ReapplyIfCurrentChanged)));
             });
         }
 
         private void RemoveSelected()
         {
-            if (!(_repos.SelectedItem is RepoRow row)) { SetStatus("Select a repo to remove."); return; }
+            if (!(_repos.SelectedItem is RepoRow row)) { SetStatus("Select a source to remove."); return; }
             var confirm = MessageBox.Show(this,
-                $"Remove {row.Repo.Owner}/{row.Repo.Name} and its {row.Repo.Files.Count} theme files?",
+                $"Remove {row.Title} and its {row.Repo.Files.Count} theme files?",
                 "Remove theme repo?", MessageBoxButton.OKCancel, MessageBoxImage.Question);
             if (confirm != MessageBoxResult.OK) return;
 
             try
             {
+                SetPreview(null); // don't hold a preview of files we're deleting
                 List<string> removed = _service.Remove(row.Repo);
+                _library.Invalidate();
                 string note = "";
                 if (removed.Contains(_settings.Theme, StringComparer.OrdinalIgnoreCase))
                 {
-                    _settings.Theme = "Default";
+                    _settings.Theme = ThemeLibrary.DefaultTheme;
                     note = " Current theme was removed, switched to Default.";
                 }
                 RefreshRepos();
-                SetStatus($"Removed {row.Repo.Owner}/{row.Repo.Name} ({removed.Count} themes).{note}");
+                SetStatus($"Removed {row.Title} ({removed.Count} themes).{note}");
             }
             catch (Exception ex)
             {
@@ -202,6 +324,7 @@ namespace CairoDesktop.ThemeManager
                 // Cairo's theme service listens for this setting and reloads the theme.
                 _settings.Theme = row.Name;
                 RefreshThemes();
+                SetPreview(null);
                 SetStatus($"Applied {row.Name}. Some parts of Cairo only pick up a new theme after Restart Cairo.");
             }
             catch (Exception ex)
@@ -216,7 +339,7 @@ namespace CairoDesktop.ThemeManager
             string current = _settings.Theme;
             if (result.Removed.Contains(current, StringComparer.OrdinalIgnoreCase))
             {
-                _settings.Theme = "Default";
+                _settings.Theme = ThemeLibrary.DefaultTheme;
                 return $"\n{current} was removed upstream, switched to Default.";
             }
             if (result.Repo.ThemeNames.Contains(current, StringComparer.OrdinalIgnoreCase))
@@ -229,20 +352,23 @@ namespace CairoDesktop.ThemeManager
 
         private void EditToken()
         {
-            var box = new PasswordBox { Margin = new Thickness(0, 6, 0, 10), MinWidth = 360 };
-            var save = new Button { Content = "Save", IsDefault = true, Padding = new Thickness(14, 3, 14, 3) };
-            var clear = new Button { Content = "Clear token", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
+            var box = new PasswordBox { Margin = new Thickness(0, 10, 0, 14), MinWidth = 380, Padding = new Thickness(6, 5, 6, 5) };
+            var save = Accent("Save");
+            save.IsDefault = true;
+            var clear = Plain("Clear token");
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            buttons.Children.Add(save);
             buttons.Children.Add(clear);
+            buttons.Children.Add(save);
 
-            var panel = new StackPanel { Margin = new Thickness(12) };
+            var panel = new StackPanel { Margin = new Thickness(18) };
+            panel.Children.Add(new TextBlock { Text = "GitHub token", FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
             panel.Children.Add(new TextBlock
             {
                 Text = "Needed for private repos, and avoids GitHub's rate limit.\n" +
                        "Use a fine-grained token with read-only Contents access to your theme repos.\n" +
                        "Stored encrypted for your Windows account (DPAPI).",
-                TextWrapping = TextWrapping.Wrap
+                TextWrapping = TextWrapping.Wrap,
+                Opacity = 0.8
             });
             panel.Children.Add(box);
             panel.Children.Add(buttons);
@@ -251,20 +377,33 @@ namespace CairoDesktop.ThemeManager
             {
                 Title = "GitHub token",
                 Owner = this,
-                Content = panel,
+                Resources = DialogResources(),
                 SizeToContent = SizeToContent.WidthAndHeight,
                 ResizeMode = ResizeMode.NoResize,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = _base.Background,
             };
+            dlg.SetResourceReference(TextElement.ForegroundProperty, "MenuItemForeground");
+            var surface = new Border { Child = panel };
+            surface.SetResourceReference(Border.BackgroundProperty, "MenuBackgroundGradient");
+            dlg.Content = surface;
             save.Click += (s, e) => { _service.SetToken(box.Password); dlg.DialogResult = true; };
             clear.Click += (s, e) => { _service.SetToken(null); dlg.DialogResult = true; };
-            box.Focus();
+            dlg.Loaded += (s, e) => box.Focus();
 
             if (dlg.ShowDialog() == true)
             {
                 UpdateTokenButton();
                 SetStatus(_service.HasToken ? "GitHub token saved." : "GitHub token cleared.");
             }
+        }
+
+        /// <summary>Same styles and current preview for a child dialog (each window owns its own dictionary).</summary>
+        private ResourceDictionary DialogResources()
+        {
+            ResourceDictionary r = ManagerStyles.Create();
+            foreach (ResourceDictionary md in Resources.MergedDictionaries) r.MergedDictionaries.Add(md);
+            return r;
         }
 
         private void OpenFolder()
@@ -296,26 +435,53 @@ namespace CairoDesktop.ThemeManager
         private void RefreshThemes()
         {
             string current = _settings.Theme;
+            List<InstalledRepo> repos;
+            try { repos = _service.GetRepos().ToList(); } catch { repos = new List<InstalledRepo>(); }
+
             IEnumerable<string> names;
             if (_repos.SelectedItem is RepoRow row)
             {
-                _themesHeader.Text = $"Themes in {row.Repo.Owner}/{row.Repo.Name}";
+                _themesLabel.Text = $"THEMES IN {row.Title.ToUpperInvariant()}";
                 names = row.Repo.ThemeNames;
             }
             else
             {
-                _themesHeader.Text = "All themes";
+                _themesLabel.Text = "ALL THEMES";
                 names = _themeService.GetThemes();
             }
 
             string keep = (_themes.SelectedItem as ThemeRow)?.Name;
-            var rows = names.Select(n => new ThemeRow(n, string.Equals(n, current, StringComparison.OrdinalIgnoreCase))).ToList();
+            var rows = names.Select(n => new ThemeRow(n,
+                string.Equals(n, current, StringComparison.OrdinalIgnoreCase),
+                SourceOf(n, repos))).ToList();
+
             _themes.ItemsSource = rows;
             _themes.SelectedItem = rows.FirstOrDefault(r => r.Name == keep) ?? rows.FirstOrDefault(r => r.IsCurrent);
+            LoadSwatches(rows);
+        }
+
+        private string SourceOf(string theme, List<InstalledRepo> repos)
+        {
+            InstalledRepo owner = repos.FirstOrDefault(r => r.ThemeNames.Contains(theme, StringComparer.OrdinalIgnoreCase));
+            if (owner != null) return $"{owner.Owner}/{owner.Name}";
+            return _library.IsBuiltIn(theme) ? "Built in" : "Added by hand";
+        }
+
+        /// <summary>Fills swatches one theme at a time at background priority so the window stays responsive.</summary>
+        private void LoadSwatches(List<ThemeRow> rows)
+        {
+            var queue = new Queue<ThemeRow>(rows);
+            void Next()
+            {
+                if (queue.Count == 0 || !ReferenceEquals(_themes.ItemsSource, rows)) return;
+                queue.Dequeue().LoadSwatches(_library.Get);
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, (Action)Next);
+            }
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, (Action)Next);
         }
 
         private void UpdateTokenButton() =>
-            _tokenButton.Content = _service.HasToken ? "GitHub token: set" : "GitHub token...";
+            _tokenButton.Content = _service.HasToken ? "GitHub token: set" : "GitHub token";
 
         private async Task Run(string busyText, Func<Task> action)
         {
@@ -349,54 +515,67 @@ namespace CairoDesktop.ThemeManager
             return b;
         }
 
+        private Button Accent(string text) => new Button { Content = text, Style = (Style)Resources["TmAccentButton"] };
+        private Button Plain(string text) => new Button { Content = text, Style = (Style)Resources["TmButton"] };
+        private Button Link(string text) => new Button { Content = text, Style = (Style)Resources["TmLinkButton"] };
+        private TextBlock Label(string text) => new TextBlock { Text = text, Style = (Style)Resources["TmSectionLabel"] };
+
         private static void Id(DependencyObject element, string id) => AutomationProperties.SetAutomationId(element, id);
-
-        private static TextBlock Header(string text) =>
-            new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
-
-        private static Button SmallButton(string text) =>
-            new Button { Content = text, Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
-
-        private static DockPanel Column(int col, TextBlock header, ListBox list, params Button[] buttons)
-        {
-            var dock = new DockPanel();
-            DockPanel.SetDock(header, Dock.Top);
-            dock.Children.Add(header);
-            var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            foreach (Button b in buttons) bar.Children.Add(b);
-            DockPanel.SetDock(bar, Dock.Bottom);
-            dock.Children.Add(bar);
-            dock.Children.Add(list);
-            Grid.SetColumn(dock, col);
-            return dock;
-        }
 
         private sealed class RepoRow
         {
             public InstalledRepo Repo { get; }
-            public string Label { get; }
+            public string Title { get; }
+            public string Detail { get; }
 
             public RepoRow(InstalledRepo r)
             {
                 Repo = r;
-                string path = string.IsNullOrEmpty(r.SubPath) ? "" : "/" + r.SubPath;
-                Label = $"{r.Owner}/{r.Name}{path}   {r.Branch}@{r.ShortCommit}   ({r.Files.Count})";
+                Title = $"{r.Owner}/{r.Name}";
+                string path = string.IsNullOrEmpty(r.SubPath) ? "" : $"/{r.SubPath} · ";
+                Detail = $"{path}{r.Branch} @ {r.ShortCommit} · {r.Files.Count} themes";
             }
 
             // UI Automation names list items by ToString().
-            public override string ToString() => $"{Repo.Owner}/{Repo.Name}";
+            public override string ToString() => Title;
         }
 
-        private sealed class ThemeRow
+        private sealed class ThemeRow : INotifyPropertyChanged
         {
             public string Name { get; }
             public bool IsCurrent { get; }
-            public string Label => IsCurrent ? Name + "   (current)" : Name;
+            public string Source { get; }
+            public Visibility CurrentVisibility => IsCurrent ? Visibility.Visible : Visibility.Collapsed;
 
-            public ThemeRow(string name, bool current)
+            public Brush SwatchBase { get; private set; } = Brushes.Transparent;
+            public Brush SwatchBar { get; private set; }
+            public Brush SwatchBody { get; private set; }
+            public Brush SwatchAccent { get; private set; }
+            public Brush SwatchSelect { get; private set; }
+            public Brush SwatchText { get; private set; }
+
+            public event PropertyChangedEventHandler PropertyChanged;
+
+            public ThemeRow(string name, bool current, string source)
             {
                 Name = name;
                 IsCurrent = current;
+                Source = source;
+            }
+
+            public void LoadSwatches(Func<string, ResourceDictionary> load)
+            {
+                ResourceDictionary d;
+                try { d = load(Name); } catch { d = null; }
+                if (d == null) return;
+
+                SwatchBase = ThemeLibrary.BaseFor(ThemeLibrary.IsDark(d));
+                SwatchBar = ThemeLibrary.Brush(d, "MenuBarBackground");
+                SwatchBody = ThemeLibrary.Brush(d, "MenuBackgroundGradient");
+                SwatchAccent = ThemeLibrary.Brush(d, "MenuTopBorderBrush");
+                SwatchSelect = ThemeLibrary.Brush(d, "MenuItemHoverGradient");
+                SwatchText = ThemeLibrary.Brush(d, "MenuItemForeground");
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
             }
 
             public override string ToString() => Name;

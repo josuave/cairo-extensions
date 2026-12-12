@@ -56,6 +56,30 @@ public class ThemeManagerTests(CairoThemeFixture fixture) : ThemeManagerTest(fix
     }
 
     [Fact]
+    public async Task Selecting_a_theme_previews_it_on_the_window_without_applying()
+    {
+        var cairo = await LaunchCairoAsync();
+        await cairo.OpenManagerAsync();
+        await cairo.InstallAsync(StockThemesUrl);
+        await Expect(cairo.Repo(StockThemesRepo)).ToBeVisibleAsync(Download);
+
+        await cairo.Theme("White").SelectAsync();
+        await Expect(cairo.PreviewText).ToHaveTextAsync(new Regex("Previewing White"));
+        var white = await cairo.Header.ScreenshotAsync();
+
+        await cairo.Theme("MiniMeow").SelectAsync();
+        await Expect(cairo.PreviewText).ToHaveTextAsync(new Regex("Previewing MiniMeow"));
+        var miniMeow = await cairo.Header.ScreenshotAsync();
+
+        Assert.False(white.AsSpan().SequenceEqual(miniMeow), "Header should be redrawn in the previewed theme's colors.");
+        await ExpectThemeSettingAsync("Default"); // preview only, nothing applied
+
+        await cairo.ApplyButton.ClickAsync();
+        await ExpectThemeSettingAsync("MiniMeow");
+        await Expect(cairo.PreviewText).ToHaveTextAsync(new Regex("Current theme: MiniMeow"));
+    }
+
+    [Fact]
     public async Task Update_reports_up_to_date_for_a_pinned_tag()
     {
         var cairo = await LaunchCairoAsync();

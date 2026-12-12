@@ -8,6 +8,7 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Cairo_menu_has_Themes_item_that_opens_the_manager` | Extension loads; **Themes...** in the Cairo menu opens the window |
 | `Installs_a_repo_folder_and_lists_its_themes` | Install from a `/tree/<tag>/<folder>` URL (Cairo's own stock themes); reserved `Cairo.xaml` skipped |
 | `Apply_sets_the_theme_and_Remove_falls_back_to_Default` | Apply writes `Theme` to settings.json; Remove deletes files and resets to Default |
+| `Selecting_a_theme_previews_it_on_the_window_without_applying` | Selecting a theme redraws the window in its colors; settings untouched until Apply |
 | `Update_reports_up_to_date_for_a_pinned_tag` | Update compares commits |
 | `Rejects_text_that_is_not_a_GitHub_repo` | Bad input fails cleanly, nothing written |
 

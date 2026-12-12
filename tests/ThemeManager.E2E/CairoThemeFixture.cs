@@ -30,6 +30,8 @@ public sealed class CairoThemeFixture : SandboxFixture
         {
             // Cairo takes a few seconds to build its windows; installs download a repo zip.
             DefaultTimeout = TimeSpan.FromSeconds(15),
+            // Agent in the sandbox's notification area (status, console toggle) instead of a visible console.
+            AgentTray = true,
             Setup = async sandbox =>
             {
                 // WinSparkle asks about automatic updates on the second launch. Answer it up front.
