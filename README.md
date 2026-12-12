@@ -7,6 +7,7 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | Extension | What it does |
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
+| [Extension Manager](src/CairoDesktop.ExtensionManager) | Install, update and remove extensions from GitHub releases or a .zip/.dll |
 
 ## Theme Manager
 
@@ -22,6 +23,23 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 - Skips files whose name another repo already installed, reserved names (`Cairo`, `Default`), and backs up a hand-installed theme it overwrites (`.xaml.bak`).
 
 **Security:** theme XAML can instantiate .NET types when Cairo loads it. The installer rejects obvious risks (`ObjectDataProvider`, `x:Code`, code namespaces other than `System`/Cairo/ManagedShell), but it is not a sandbox. Install only repos you trust.
+
+## Extension Manager
+
+Adds **Extensions...** to the Cairo menu. Same look as the Theme Manager.
+
+- **Install** from `owner/repo` (its latest GitHub release) or a local `.zip`/`.dll` path (or *From file...*).
+- Release assets are named `<Extension>-<tfm>.zip` (or `.dll`). It picks the build for the running Cairo:
+  `net480` for .NET Framework builds, otherwise the newest `netN.0-windows` not newer than Cairo's runtime.
+  A release with several extensions shows a picker. This repo's [Release workflow](.github/workflows/release.yml) publishes assets in that format when a `v*` tag is pushed.
+- Lists managed, hand-added and built-in extensions, with **Check for updates**, **Update**, **Remove**.
+- **Restart needed:** Cairo loads extensions at startup and keeps their DLLs locked. Updating or removing a loaded
+  extension renames its DLL to `*.dll.replaced-<n>` (Cairo's `*.dll` scan skips it), writes the new one, and marks
+  the row *restart to load/remove*. Leftovers are deleted the next time Cairo starts. **Restart Cairo** turns accent-colored when needed.
+- Shares the GitHub token with the Theme Manager (`%LOCALAPPDATA%\Cairo Desktop\GitHub\token.bin`, DPAPI). Private repos need it.
+- Manifest: `%LOCALAPPDATA%\Cairo Desktop\ExtensionManager\extensions.json`.
+
+**Security:** extensions run inside Cairo with your full account access. Only install from people you trust.
 
 ### Compared to Omarchy
 

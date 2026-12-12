@@ -14,12 +14,15 @@ public sealed class CairoThemeFixture : SandboxFixture
 {
     public const string CairoGuestDir = @"C:\Cairo";
     public const string ExtensionGuestDir = @"C:\ThemeManager";
+    public const string ExtensionManagerGuestDir = @"C:\ExtensionManager";
+    public const string PackagesGuestDir = @"C:\Packages";
 
     public const string DataDir = @"C:\Users\WDAGUtilityAccount\AppData\Local\Cairo Desktop";
     public const string SettingsPath = DataDir + @"\settings.json";
     public const string ThemesDir = DataDir + @"\Themes";
     public const string ManagerDataDir = DataDir + @"\ThemeManager";
-    private const string ExtensionsDir = DataDir + @"\Extensions";
+    public const string ExtensionsDir = DataDir + @"\Extensions";
+    public const string ExtensionManagerDataDir = DataDir + @"\ExtensionManager";
 
     /// <summary>Opt in with XLTL_E2E=1.</summary>
     public override string? SkipReason => SkipUnlessOptedIn;
@@ -38,13 +41,17 @@ public sealed class CairoThemeFixture : SandboxFixture
                 await sandbox.RunAsync("reg.exe",
                     @"add ""HKCU\Software\Cairo Development Team\Cairo Desktop Environment\WinSparkle"" /v CheckForUpdates /t REG_SZ /d 0 /f");
                 await sandbox.RunAsync("cmd.exe",
-                    $@"/c mkdir ""{ExtensionsDir}"" & copy /y ""{ExtensionGuestDir}\CairoDesktop.ThemeManager.dll"" ""{ExtensionsDir}\""");
+                    $@"/c mkdir ""{ExtensionsDir}"" & copy /y ""{ExtensionGuestDir}\CairoDesktop.ThemeManager.dll"" ""{ExtensionsDir}\"" & copy /y ""{ExtensionManagerGuestDir}\CairoDesktop.ExtensionManager.dll"" ""{ExtensionsDir}\""");
             },
         };
         options.MappedFolders.Add(new MappedFolder(HostDir("CAIRO_DIR", "CairoDefaultDir", "CairoDesktop.exe",
             "Run tests/ThemeManager.E2E/build-cairo.ps1, or set CAIRO_DIR to a folder with CairoDesktop.exe."), CairoGuestDir));
         options.MappedFolders.Add(new MappedFolder(HostDir("THEMEMANAGER_DIR", "ExtensionDefaultDir", "CairoDesktop.ThemeManager.dll",
             "Build the tests (which builds the extension), or set THEMEMANAGER_DIR."), ExtensionGuestDir));
+        options.MappedFolders.Add(new MappedFolder(HostDir("EXTENSIONMANAGER_DIR", "ExtensionManagerDefaultDir", "CairoDesktop.ExtensionManager.dll",
+            "Build the tests (which builds the extension), or set EXTENSIONMANAGER_DIR."), ExtensionManagerGuestDir));
+        options.MappedFolders.Add(new MappedFolder(HostDir("SAMPLE_PACKAGES_DIR", "SamplePackagesDefaultDir", "CairoDesktop.SampleExtension-net6.0-windows.zip",
+            "Build the tests (which builds the sample extension)."), PackagesGuestDir));
         return options;
     }
 

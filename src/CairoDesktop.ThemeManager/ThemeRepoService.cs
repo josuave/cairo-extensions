@@ -1,3 +1,4 @@
+using CairoDesktop.ManagerCommon;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -40,7 +41,7 @@ namespace CairoDesktop.ThemeManager
         public ThemeRepoService(ThemePaths paths)
         {
             _paths = paths;
-            _tokens = new TokenStore(paths.TokenFile);
+            _tokens = TokenStore.Shared(Path.GetDirectoryName(paths.ThemesFolder));
         }
 
         public ThemePaths Paths => _paths;

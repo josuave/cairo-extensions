@@ -1,0 +1,48 @@
+name: Release
+
+# Push a tag like v0.2.0 to publish a release the Extension Manager can install from:
+# one zip per extension per Cairo runtime, named <Extension>-<tfm>.zip.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to release (must exist)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build and package
+        run: |
+          $out = New-Item -ItemType Directory -Force dist
+          foreach ($name in 'CairoDesktop.ThemeManager', 'CairoDesktop.ExtensionManager') {
+            dotnet build "src/$name" -c Release
+            if ($LASTEXITCODE) { throw "build failed: $name" }
+            foreach ($tfm in 'net480', 'net6.0-windows', 'net10.0-windows') {
+              Compress-Archive -Path "src/$name/bin/Release/$tfm/$name.dll" -DestinationPath "$out/$name-$tfm.zip" -Force
+            }
+          }
+          Get-ChildItem dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: gh release create $env:TAG (Get-ChildItem dist/*.zip) --title $env:TAG --generate-notes

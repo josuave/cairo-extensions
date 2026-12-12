@@ -20,6 +20,10 @@
     <ProjectReference Include="$(CairoSource)CairoDesktop.Interop\CairoDesktop.Interop.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(TargetFramework)' == 'net480'">
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.IO.Compression" />

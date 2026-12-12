@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tiny extension used by the E2E tests: adds "Hello from sample extension" to the Cairo menu. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <CairoSource Condition="'$(CairoSource)' == ''">$(MSBuildThisFileDirectory)..\..\external\cairoshell\Cairo Desktop\</CairoSource>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(CairoSource)CairoDesktop.Application\CairoDesktop.Application.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
+    <PackageReference Include="System.ComponentModel.Composition" Version="6.0.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- Package as an installable asset: CairoDesktop.SampleExtension-net6.0-windows.zip -->
+  <Target Name="PackSample" AfterTargets="Build">
+    <PropertyGroup>
+      <_SampleStage>$(IntermediateOutputPath)pack\</_SampleStage>
+      <SamplePackageDir>$(OutDir)packages\</SamplePackageDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_SampleStage)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(_SampleStage)" />
+    <MakeDir Directories="$(SamplePackageDir)" />
+    <ZipDirectory SourceDirectory="$(_SampleStage)" DestinationFile="$(SamplePackageDir)$(AssemblyName)-$(TargetFramework).zip" Overwrite="true" />
+  </Target>
+
+</Project>

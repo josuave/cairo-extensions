@@ -7,17 +7,30 @@ public abstract class ThemeManagerTest(CairoThemeFixture fixture) : SandboxTest(
     protected const string StockThemesUrl = "https://github.com/cairoshell/cairoshell/tree/v0.4.434/Cairo Desktop/Cairo Desktop/Themes";
     protected const string StockThemesRepo = "cairoshell/cairoshell";
 
-    /// <summary>Clears installed themes and the manager's manifest, resets settings, then starts Cairo.</summary>
+    /// <summary>Clears installed themes, test extensions and both managers' data, resets settings, then starts Cairo.</summary>
     protected async Task<CairoUi> LaunchCairoAsync()
     {
         await Sandbox.RunAsync("cmd.exe",
-            $@"/c rmdir /s /q ""{CairoThemeFixture.ThemesDir}"" & rmdir /s /q ""{CairoThemeFixture.ManagerDataDir}"" & exit /b 0");
+            $@"/c rmdir /s /q ""{CairoThemeFixture.ThemesDir}"" & rmdir /s /q ""{CairoThemeFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoThemeFixture.ExtensionManagerDataDir}"" & del /q ""{CairoThemeFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & exit /b 0");
         await Sandbox.Files.WriteAllTextAsync(CairoThemeFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
+        return await StartCairoAsync();
+    }
 
+    /// <summary>Starts Cairo without resetting anything.</summary>
+    protected async Task<CairoUi> StartCairoAsync()
+    {
         var cairo = new CairoUi(await Sandbox.LaunchAsync($@"{CairoThemeFixture.CairoGuestDir}\CairoDesktop.exe"), Sandbox);
         var startup = new AssertOptions { Timeout = TimeSpan.FromSeconds(60) };
         await Expect(cairo.MenuBar).ToBeVisibleAsync(startup);
         return cairo;
+    }
+
+    /// <summary>What "Restart Cairo" does, in a way the test can follow: stop it and start a new process.</summary>
+    protected async Task<CairoUi> RestartCairoAsync()
+    {
+        await Sandbox.RunAsync("taskkill.exe", "/im CairoDesktop.exe /f");
+        await Task.Delay(1500);
+        return await StartCairoAsync();
     }
 
     /// <summary>Waits until Cairo's settings.json has the given theme.</summary>
@@ -72,6 +85,23 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
 
     /// <summary>A MessageBox by title. Owned dialogs can sit under their owner in the UIA tree, so search the whole desktop.</summary>
     public Locator Dialog(string title) => sandbox.Desktop.GetByRole(ControlType.Window, title);
+
+    // Extension Manager
+    public Locator ExtensionsMenuItem => CairoMenu.GetByRole(ControlType.MenuItem, "Extensions...");
+    public Locator ExtManager => app.Window(automationId: "ExtensionManagerWindow");
+    public Locator ExtInput => ExtManager.GetByAutomationId("ExtensionInput");
+    public Locator ExtInstallButton => ExtManager.GetByAutomationId("InstallButton");
+    public Locator ExtList => ExtManager.GetByAutomationId("ExtensionList");
+    public Locator ExtRemoveButton => ExtManager.GetByAutomationId("RemoveButton");
+    public Locator ExtStatus => ExtManager.GetByAutomationId("StatusText");
+    public Locator Extension(string name) => ExtList.GetByRole(ControlType.ListItem, name);
+
+    public async Task OpenExtensionManagerAsync()
+    {
+        await CairoMenu.ClickAsync();
+        await ExtensionsMenuItem.ClickAsync();
+        await Assertions.Expect(ExtManager).ToBeVisibleAsync();
+    }
 
     public async Task OpenManagerAsync()
     {

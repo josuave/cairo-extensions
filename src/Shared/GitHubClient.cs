@@ -6,11 +6,25 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace CairoDesktop.ThemeManager
+namespace CairoDesktop.ManagerCommon
 {
     internal sealed class GitHubException : Exception
     {
         public GitHubException(string message) : base(message) { }
+    }
+
+    internal sealed class ReleaseInfo
+    {
+        public string Tag { get; set; }
+        public string Name { get; set; }
+        public System.Collections.Generic.List<ReleaseAsset> Assets { get; } = new System.Collections.Generic.List<ReleaseAsset>();
+    }
+
+    internal sealed class ReleaseAsset
+    {
+        public long Id { get; set; }
+        public string Name { get; set; }
+        public long Size { get; set; }
     }
 
     /// <summary>Minimal GitHub REST client: default branch, head commit, zipball.</summary>
@@ -18,12 +32,14 @@ namespace CairoDesktop.ThemeManager
     {
         private readonly HttpClient _http;
 
-        public GitHubClient(string token)
+        public GitHubClient(string token, HttpMessageHandler handler = null)
         {
 #if NETFRAMEWORK
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 #endif
-            _http = new HttpClient { BaseAddress = new Uri("https://api.github.com/"), Timeout = TimeSpan.FromMinutes(2) };
+            _http = handler != null ? new HttpClient(handler) : new HttpClient();
+            _http.BaseAddress = new Uri("https://api.github.com/");
+            _http.Timeout = TimeSpan.FromMinutes(2);
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("CairoThemeManager/0.1");
             _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             _http.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
@@ -50,6 +66,57 @@ namespace CairoDesktop.ThemeManager
             {
                 await EnsureOk(resp, owner, repo);
                 string tmp = Path.Combine(Path.GetTempPath(), $"cairo-theme-{Guid.NewGuid():N}.zip");
+                using (var fs = File.Create(tmp))
+                    await resp.Content.CopyToAsync(fs);
+                return tmp;
+            }
+        }
+
+        /// <summary>The latest published release, or null if the repo has none.</summary>
+        public async Task<ReleaseInfo> GetLatestReleaseAsync(string owner, string repo)
+        {
+            using (var resp = await _http.GetAsync($"repos/{owner}/{repo}/releases/latest"))
+            {
+                if ((int)resp.StatusCode == 404)
+                {
+                    // 404 means either no repo access or no releases; tell them apart.
+                    await GetDefaultBranchAsync(owner, repo);
+                    return null;
+                }
+                await EnsureOk(resp, owner, repo);
+                using (var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync()))
+                {
+                    JsonElement root = doc.RootElement;
+                    var release = new ReleaseInfo
+                    {
+                        Tag = root.GetProperty("tag_name").GetString(),
+                        Name = root.TryGetProperty("name", out JsonElement n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null,
+                    };
+                    foreach (JsonElement a in root.GetProperty("assets").EnumerateArray())
+                    {
+                        release.Assets.Add(new ReleaseAsset
+                        {
+                            Id = a.GetProperty("id").GetInt64(),
+                            Name = a.GetProperty("name").GetString(),
+                            Size = a.TryGetProperty("size", out JsonElement sz) ? sz.GetInt64() : 0,
+                        });
+                    }
+                    return release;
+                }
+            }
+        }
+
+        /// <summary>Downloads a release asset into a temp file (works for private repos with a token); caller deletes it.</summary>
+        public async Task<string> DownloadAssetAsync(string owner, string repo, ReleaseAsset asset)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Get, $"repos/{owner}/{repo}/releases/assets/{asset.Id}");
+            req.Headers.Accept.Clear();
+            req.Headers.Accept.ParseAdd("application/octet-stream");
+            using (req)
+            using (var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead))
+            {
+                await EnsureOk(resp, owner, repo);
+                string tmp = Path.Combine(Path.GetTempPath(), $"cairo-ext-{Guid.NewGuid():N}{Path.GetExtension(asset.Name)}");
                 using (var fs = File.Create(tmp))
                     await resp.Content.CopyToAsync(fs);
                 return tmp;

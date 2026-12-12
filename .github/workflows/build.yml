@@ -19,22 +19,24 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build
-        run: dotnet build src/CairoDesktop.ThemeManager -c Release
+        run: |
+          dotnet build src/CairoDesktop.ThemeManager -c Release
+          dotnet build src/CairoDesktop.ExtensionManager -c Release
 
       - name: Upload net6.0-windows (default x64 Cairo)
         uses: actions/upload-artifact@v4
         with:
-          name: ThemeManager-net6.0-windows
-          path: src/CairoDesktop.ThemeManager/bin/Release/net6.0-windows/CairoDesktop.ThemeManager.dll
+          name: Managers-net6.0-windows
+          path: src/*/bin/Release/net6.0-windows/CairoDesktop.*Manager.dll
 
       - name: Upload net10.0-windows (ARM64 Cairo)
         uses: actions/upload-artifact@v4
         with:
-          name: ThemeManager-net10.0-windows
-          path: src/CairoDesktop.ThemeManager/bin/Release/net10.0-windows/CairoDesktop.ThemeManager.dll
+          name: Managers-net10.0-windows
+          path: src/*/bin/Release/net10.0-windows/CairoDesktop.*Manager.dll
 
       - name: Upload net480 (.NET Framework Cairo)
         uses: actions/upload-artifact@v4
         with:
-          name: ThemeManager-net480
-          path: src/CairoDesktop.ThemeManager/bin/Release/net480/CairoDesktop.ThemeManager.dll
+          name: Managers-net480
+          path: src/*/bin/Release/net480/CairoDesktop.*Manager.dll

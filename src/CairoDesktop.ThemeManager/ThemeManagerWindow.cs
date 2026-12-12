@@ -1,3 +1,4 @@
+using CairoDesktop.ManagerCommon;
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common;
 using System;
@@ -352,58 +353,11 @@ namespace CairoDesktop.ThemeManager
 
         private void EditToken()
         {
-            var box = new PasswordBox { Margin = new Thickness(0, 10, 0, 14), MinWidth = 380, Padding = new Thickness(6, 5, 6, 5) };
-            var save = Accent("Save");
-            save.IsDefault = true;
-            var clear = Plain("Clear token");
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            buttons.Children.Add(clear);
-            buttons.Children.Add(save);
-
-            var panel = new StackPanel { Margin = new Thickness(18) };
-            panel.Children.Add(new TextBlock { Text = "GitHub token", FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
-            panel.Children.Add(new TextBlock
-            {
-                Text = "Needed for private repos, and avoids GitHub's rate limit.\n" +
-                       "Use a fine-grained token with read-only Contents access to your theme repos.\n" +
-                       "Stored encrypted for your Windows account (DPAPI).",
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.8
-            });
-            panel.Children.Add(box);
-            panel.Children.Add(buttons);
-
-            var dlg = new Window
-            {
-                Title = "GitHub token",
-                Owner = this,
-                Resources = DialogResources(),
-                SizeToContent = SizeToContent.WidthAndHeight,
-                ResizeMode = ResizeMode.NoResize,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                Background = _base.Background,
-            };
-            dlg.SetResourceReference(TextElement.ForegroundProperty, "MenuItemForeground");
-            var surface = new Border { Child = panel };
-            surface.SetResourceReference(Border.BackgroundProperty, "MenuBackgroundGradient");
-            dlg.Content = surface;
-            save.Click += (s, e) => { _service.SetToken(box.Password); dlg.DialogResult = true; };
-            clear.Click += (s, e) => { _service.SetToken(null); dlg.DialogResult = true; };
-            dlg.Loaded += (s, e) => box.Focus();
-
-            if (dlg.ShowDialog() == true)
+            if (ManagerDialogs.EditToken(this, _base.Background, _service.SetToken))
             {
                 UpdateTokenButton();
                 SetStatus(_service.HasToken ? "GitHub token saved." : "GitHub token cleared.");
             }
-        }
-
-        /// <summary>Same styles and current preview for a child dialog (each window owns its own dictionary).</summary>
-        private ResourceDictionary DialogResources()
-        {
-            ResourceDictionary r = ManagerStyles.Create();
-            foreach (ResourceDictionary md in Resources.MergedDictionaries) r.MergedDictionaries.Add(md);
-            return r;
         }
 
         private void OpenFolder()

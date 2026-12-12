@@ -1,7 +1,7 @@
 using System;
 using System.Text.RegularExpressions;
 
-namespace CairoDesktop.ThemeManager
+namespace CairoDesktop.ManagerCommon
 {
     /// <summary>
     /// A GitHub repo reference. Accepts:
@@ -10,7 +10,7 @@ namespace CairoDesktop.ThemeManager
     ///   https://github.com/owner/repo/tree/branch(/sub/path)
     ///   git@github.com:owner/repo.git
     /// </summary>
-    public sealed class RepoRef
+    internal sealed class RepoRef
     {
         public string Owner { get; set; }
         public string Name { get; set; }

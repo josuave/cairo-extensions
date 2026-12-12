@@ -1,6 +1,6 @@
 # Theme Manager E2E tests
 
-UI tests for the Theme Manager extension with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
+UI tests for the Theme Manager and Extension Manager extensions with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
 starts Cairo with the extension installed, and drives it through UI Automation.
 
 | Test | Checks |
@@ -11,6 +11,9 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Selecting_a_theme_previews_it_on_the_window_without_applying` | Selecting a theme redraws the window in its colors; settings untouched until Apply |
 | `Update_reports_up_to_date_for_a_pinned_tag` | Update compares commits |
 | `Rejects_text_that_is_not_a_GitHub_repo` | Bad input fails cleanly, nothing written |
+| `Extensions_menu_opens_manager_listing_installed_extensions` | **Extensions...** opens the Extension Manager; both managers listed |
+| `Installed_extension_loads_after_restart_and_unloads_after_remove` | Install the sample extension from a zip, restart: its menu item appears; remove, restart: gone, no leftovers |
+| `Rejects_input_that_is_not_a_repo_or_package` | Bad input fails cleanly |
 
 ## Run
 

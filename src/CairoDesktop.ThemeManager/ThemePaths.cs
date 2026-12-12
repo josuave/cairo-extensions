@@ -8,7 +8,6 @@ namespace CairoDesktop.ThemeManager
         public string ThemesFolder { get; }
         public string DataFolder { get; }
         public string ManifestFile => Path.Combine(DataFolder, "repos.json");
-        public string TokenFile => Path.Combine(DataFolder, "github-token.bin");
 
         public ThemePaths(string cairoDataFolder)
         {

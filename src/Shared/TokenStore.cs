@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace CairoDesktop.ThemeManager
+namespace CairoDesktop.ManagerCommon
 {
     /// <summary>
     /// Stores an optional GitHub token (needed for private repos) encrypted with
@@ -15,6 +15,26 @@ namespace CairoDesktop.ThemeManager
         private readonly string _path;
 
         public TokenStore(string path) => _path = path;
+
+        /// <summary>
+        /// The token shared by all of these managers: %LOCALAPPDATA%\Cairo Desktop\GitHub\token.bin.
+        /// Moves the Theme Manager's older per-extension token there on first use.
+        /// </summary>
+        public static TokenStore Shared(string cairoDataFolder)
+        {
+            string path = Path.Combine(cairoDataFolder, "GitHub", "token.bin");
+            string legacy = Path.Combine(cairoDataFolder, "ThemeManager", "github-token.bin");
+            try
+            {
+                if (!File.Exists(path) && File.Exists(legacy))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    File.Move(legacy, path);
+                }
+            }
+            catch { /* keep using whichever exists */ }
+            return new TokenStore(File.Exists(path) || !File.Exists(legacy) ? path : legacy);
+        }
 
         public bool HasToken => File.Exists(_path);
 

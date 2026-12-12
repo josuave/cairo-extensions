@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Markup;
 
-namespace CairoDesktop.ThemeManager
+namespace CairoDesktop.ManagerCommon
 {
     /// <summary>
     /// The window's look, as XAML so it stays readable. Every color is a DynamicResource to a key that
@@ -169,6 +169,29 @@ namespace CairoDesktop.ThemeManager
       <Border Grid.Column='2' CornerRadius='9' Padding='8,2' VerticalAlignment='Center'
               Background='{DynamicResource MenuTopBorderBrush}' Visibility='{Binding CurrentVisibility}'>
         <TextBlock Text='current' FontSize='11' FontWeight='SemiBold' />
+      </Border>
+    </Grid>
+  </DataTemplate>
+
+  <DataTemplate x:Key='ExtensionTemplate'>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width='Auto' />
+        <ColumnDefinition Width='*' />
+        <ColumnDefinition Width='Auto' />
+      </Grid.ColumnDefinitions>
+      <Border Width='34' Height='34' CornerRadius='8' VerticalAlignment='Center'
+              Background='{DynamicResource MenuTopBorderBrush}' BorderThickness='1' BorderBrush='#30FFFFFF'>
+        <TextBlock Text='{Binding Initial}' FontSize='16' FontWeight='SemiBold'
+                   HorizontalAlignment='Center' VerticalAlignment='Center' />
+      </Border>
+      <StackPanel Grid.Column='1' Margin='12,0,8,0' VerticalAlignment='Center'>
+        <TextBlock Text='{Binding Title}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis' />
+        <TextBlock Text='{Binding Detail}' FontSize='11' Opacity='0.65' TextTrimming='CharacterEllipsis' />
+      </StackPanel>
+      <Border Grid.Column='2' CornerRadius='9' Padding='8,2' VerticalAlignment='Center' BorderThickness='1'
+              BorderBrush='{DynamicResource MenuItemForeground}' Visibility='{Binding BadgeVisibility}'>
+        <TextBlock Text='{Binding Badge}' FontSize='11' FontWeight='SemiBold' />
       </Border>
     </Grid>
   </DataTemplate>
