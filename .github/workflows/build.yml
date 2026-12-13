@@ -23,9 +23,12 @@ jobs:
           dotnet build src/CairoDesktop.ThemeManager -c Release
           dotnet build src/CairoDesktop.ExtensionManager -c Release
           dotnet build src/CairoDesktop.Weather -c Release
+          dotnet build src/CairoDesktop.WallpaperOfTheDay -c Release
 
       - name: Unit tests
-        run: dotnet test tests/Weather.Tests -c Release
+        run: |
+          dotnet test tests/Weather.Tests -c Release
+          dotnet test tests/WallpaperOfTheDay.Tests -c Release
 
       - name: Upload net6.0-windows (default x64 Cairo)
         uses: actions/upload-artifact@v4

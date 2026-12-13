@@ -17,6 +17,7 @@ public sealed class CairoThemeFixture : SandboxFixture
     public const string ExtensionManagerGuestDir = @"C:\ExtensionManager";
     public const string PackagesGuestDir = @"C:\Packages";
     public const string WeatherGuestDir = @"C:\Weather";
+    public const string WallpaperGuestDir = @"C:\Wallpaper";
 
     public const string DataDir = @"C:\Users\WDAGUtilityAccount\AppData\Local\Cairo Desktop";
     public const string SettingsPath = DataDir + @"\settings.json";
@@ -25,6 +26,8 @@ public sealed class CairoThemeFixture : SandboxFixture
     public const string ExtensionsDir = DataDir + @"\Extensions";
     public const string ExtensionManagerDataDir = DataDir + @"\ExtensionManager";
     public const string WeatherDataDir = DataDir + @"\Weather";
+    public const string WallpaperDataDir = DataDir + @"\WallpaperOfTheDay";
+    public const string WallpaperDll = "CairoDesktop.WallpaperOfTheDay.dll";
 
     /// <summary>Opt in with XLTL_E2E=1.</summary>
     public override string? SkipReason => SkipUnlessOptedIn;
@@ -54,6 +57,9 @@ public sealed class CairoThemeFixture : SandboxFixture
             "Build the tests (which builds the extension), or set EXTENSIONMANAGER_DIR."), ExtensionManagerGuestDir));
         options.MappedFolders.Add(new MappedFolder(HostDir("WEATHER_DIR", "WeatherDefaultDir", "CairoDesktop.Weather.dll",
             "Build the tests (which builds the extension), or set WEATHER_DIR."), WeatherGuestDir));
+        // Not installed by default (it changes the desktop): WallpaperTests copies it in.
+        options.MappedFolders.Add(new MappedFolder(HostDir("WALLPAPER_DIR", "WallpaperDefaultDir", WallpaperDll,
+            "Build the tests (which builds the extension), or set WALLPAPER_DIR."), WallpaperGuestDir));
         options.MappedFolders.Add(new MappedFolder(HostDir("SAMPLE_PACKAGES_DIR", "SamplePackagesDefaultDir", "CairoDesktop.SampleExtension-net6.0-windows.zip",
             "Build the tests (which builds the sample extension)."), PackagesGuestDir));
         return options;

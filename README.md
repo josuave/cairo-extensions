@@ -9,6 +9,20 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
 | [Extension Manager](src/CairoDesktop.ExtensionManager) | Install, update and remove extensions from GitHub releases or a .zip/.dll |
 | [Weather](src/CairoDesktop.Weather) | Current conditions in the menu bar, with an hourly and 7-day forecast dropdown |
+| [Wallpaper of the Day](src/CairoDesktop.WallpaperOfTheDay) | A new desktop picture every day from Bing, Wikimedia Commons or NASA APOD |
+
+## Wallpaper of the Day
+
+Sets a new wallpaper every day and adds a picture icon to the menu bar. Click it for today's picture with its title, story and credit, plus **Previous day** / **Next day**, **Refresh**, **About this picture**, **Save a copy...** and **Wallpaper settings...**.
+
+- Sources, all free with **no API key or account**: Bing's homepage image (Ultra HD by default, your Windows region's market), Wikimedia Commons' Picture of the Day, NASA's Astronomy Picture of the Day (public `DEMO_KEY`; put your own in `NasaApiKey` in settings.json if you hit its limit).
+- Sets it in both places a desktop picture comes from: Cairo's own desktop (Cairo's *Image* background, drawn when Cairo is your shell) and the Windows wallpaper (what you see when Cairo runs alongside Explorer). The Windows part can be turned off.
+- Fit: Fill, Fit, Stretch, Center, Span. Checks hourly, and only touches the desktop when a new picture arrives, so a background you pick in Cairo settings lasts until the next one. Browse back up to 7 days (Bing) or 30 (others); it returns to today's picture the next day.
+- Turning it off in settings puts back the background you had before.
+- Cairo already has a *Bing image of the day* background, but it downloads once and never refreshes; this replaces it.
+- Data: `%LOCALAPPDATA%\Cairo Desktop\WallpaperOfTheDay\` (`settings.json`, `Images\` keeps the last 14 pictures).
+- Install with the Extension Manager: `josuave/cairo-extensions` (pick *CairoDesktop.WallpaperOfTheDay*), or copy `CairoDesktop.WallpaperOfTheDay.dll` to the Extensions folder and restart Cairo.
+- Pictures belong to their owners (credit shown in the dropdown). Icon from [Lucide](https://lucide.dev) (ISC).
 
 ## Weather
 

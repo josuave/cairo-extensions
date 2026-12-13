@@ -1,6 +1,6 @@
 # Theme Manager E2E tests
 
-UI tests for the Theme Manager and Extension Manager extensions with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
+UI tests for the Theme Manager, Extension Manager, Weather and Wallpaper of the Day extensions with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
 starts Cairo with the extension installed, and drives it through UI Automation.
 
 | Test | Checks |
@@ -16,6 +16,9 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Rejects_input_that_is_not_a_repo_or_package` | Bad input fails cleanly |
 | `Menu_bar_shows_weather_and_asks_for_a_location_first` | Weather loads into the menu bar; no location yet |
 | `Choosing_a_city_shows_its_temperature_and_saves_it` | Search a city in Weather settings, pick it: the bar shows a temperature (live Open-Meteo), settings persist across restart, dropdown opens |
+| `Sets_todays_Bing_picture_on_Cairo_and_Windows` | Wallpaper of the Day downloads Bing's picture and sets Cairo's image background and the Windows wallpaper; menu bar item named after it |
+| `Previous_day_switches_to_yesterdays_picture` | Dropdown opens with the picture card; **Previous day** puts yesterday's picture on the desktop |
+| `Switch_to_Wikimedia_then_turn_off_restores_the_old_background` | Source switch fetches Wikimedia's Picture of the Day; turning it off restores Cairo's and Windows' previous background |
 
 ## Run
 

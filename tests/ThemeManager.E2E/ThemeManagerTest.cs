@@ -8,10 +8,17 @@ public abstract class ThemeManagerTest(CairoThemeFixture fixture) : SandboxTest(
     protected const string StockThemesRepo = "cairoshell/cairoshell";
 
     /// <summary>Clears installed themes, test extensions and both managers' data, resets settings, then starts Cairo.</summary>
-    protected async Task<CairoUi> LaunchCairoAsync()
+    /// <param name="withWallpaper">Install Wallpaper of the Day for this run (off by default because it changes the desktop).</param>
+    protected async Task<CairoUi> LaunchCairoAsync(bool withWallpaper = false)
     {
         await Sandbox.RunAsync("cmd.exe",
-            $@"/c rmdir /s /q ""{CairoThemeFixture.ThemesDir}"" & rmdir /s /q ""{CairoThemeFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoThemeFixture.ExtensionManagerDataDir}"" & rmdir /s /q ""{CairoThemeFixture.WeatherDataDir}"" & del /q ""{CairoThemeFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & exit /b 0");
+            $@"/c rmdir /s /q ""{CairoThemeFixture.ThemesDir}"" & rmdir /s /q ""{CairoThemeFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoThemeFixture.ExtensionManagerDataDir}"" & rmdir /s /q ""{CairoThemeFixture.WeatherDataDir}"" & rmdir /s /q ""{CairoThemeFixture.WallpaperDataDir}"" & del /q ""{CairoThemeFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & del /q ""{CairoThemeFixture.ExtensionsDir}\{CairoThemeFixture.WallpaperDll}*"" & exit /b 0");
+        if (withWallpaper)
+        {
+            // Start from the stock Windows wallpaper so "turn off" has something to restore.
+            await Sandbox.RunAsync("reg.exe", @"add ""HKCU\Control Panel\Desktop"" /v Wallpaper /t REG_SZ /d ""C:\Windows\Web\Wallpaper\Windows\img0.jpg"" /f");
+            await Sandbox.RunAsync("cmd.exe", $@"/c copy /y ""{CairoThemeFixture.WallpaperGuestDir}\{CairoThemeFixture.WallpaperDll}"" ""{CairoThemeFixture.ExtensionsDir}\""");
+        }
         await Sandbox.Files.WriteAllTextAsync(CairoThemeFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
         return await StartCairoAsync();
     }
@@ -104,6 +111,23 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
     public Locator WeatherSearchButton => WeatherSettings.GetByAutomationId("SearchButton");
     public Locator WeatherResults => WeatherSettings.GetByAutomationId("LocationResults");
     public Locator WeatherStatus => WeatherSettings.GetByAutomationId("StatusText");
+
+    // Wallpaper of the Day
+    public Locator Wallpaper => MenuBar.GetByAutomationId("WallpaperMenuItem");
+    public Locator WallpaperCard => Wallpaper.GetByAutomationId("WallpaperCard");
+    public Locator WallpaperPrevious => Wallpaper.GetByAutomationId("WallpaperPrevious");
+    public Locator WallpaperSettingsMenuItem => Wallpaper.GetByRole(ControlType.MenuItem, "Wallpaper settings...");
+    public Locator WallpaperSettings => app.Window(automationId: "WallpaperSettingsWindow");
+    public Locator WallpaperSource(string source) => WallpaperSettings.GetByAutomationId("Source" + source);
+    public Locator WallpaperEnabled => WallpaperSettings.GetByAutomationId("EnabledCheckBox");
+    public Locator WallpaperStatus => WallpaperSettings.GetByAutomationId("StatusText");
+
+    public async Task OpenWallpaperSettingsAsync()
+    {
+        await Wallpaper.ClickAsync();
+        await WallpaperSettingsMenuItem.ClickAsync();
+        await Assertions.Expect(WallpaperSettings).ToBeVisibleAsync();
+    }
 
     public async Task OpenWeatherSettingsAsync()
     {

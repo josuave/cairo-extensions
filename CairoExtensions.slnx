@@ -9,11 +9,15 @@
   <Folder Name="/src/">
     <Project Path="src/CairoDesktop.ExtensionManager/CairoDesktop.ExtensionManager.csproj" />
     <Project Path="src/CairoDesktop.ThemeManager/CairoDesktop.ThemeManager.csproj" />
+    <Project Path="src/CairoDesktop.WallpaperOfTheDay/CairoDesktop.WallpaperOfTheDay.csproj" />
     <Project Path="src/CairoDesktop.Weather/CairoDesktop.Weather.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/SampleExtension/">
     <Project Path="tests/SampleExtension/CairoDesktop.SampleExtension.csproj" />
+  </Folder>
+  <Folder Name="/tests/WallpaperOfTheDay.Tests/">
+    <Project Path="tests/WallpaperOfTheDay.Tests/WallpaperOfTheDay.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Weather.Tests/">
     <Project Path="tests/Weather.Tests/Weather.Tests.csproj" />

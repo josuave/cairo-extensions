@@ -17,6 +17,7 @@
     <ExtensionProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ThemeManager\CairoDesktop.ThemeManager.csproj</ExtensionProject>
     <ExtensionManagerProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ExtensionManager\CairoDesktop.ExtensionManager.csproj</ExtensionManagerProject>
     <WeatherProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.Weather\CairoDesktop.Weather.csproj</WeatherProject>
+    <WallpaperProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.WallpaperOfTheDay\CairoDesktop.WallpaperOfTheDay.csproj</WallpaperProject>
     <SampleProject>$(MSBuildThisFileDirectory)..\SampleExtension\CairoDesktop.SampleExtension.csproj</SampleProject>
   </PropertyGroup>
 
@@ -42,6 +43,8 @@
                       SetTargetFramework="TargetFramework=$(ExtensionTfm)" />
     <ProjectReference Include="$(WeatherProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       SetTargetFramework="TargetFramework=$(ExtensionTfm)" />
+    <ProjectReference Include="$(WallpaperProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      SetTargetFramework="TargetFramework=$(ExtensionTfm)" />
     <ProjectReference Include="$(SampleProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       SetTargetFramework="TargetFramework=net6.0-windows" />
   </ItemGroup>
@@ -58,6 +61,7 @@
     <AssemblyMetadata Include="CairoDefaultDir" Value="$(MSBuildProjectDirectory)\.cairo\publish" />
     <AssemblyMetadata Include="ExtensionManagerDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ExtensionManager\bin\$(Configuration)\$(ExtensionTfm)'))" />
     <AssemblyMetadata Include="WeatherDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.Weather\bin\$(Configuration)\$(ExtensionTfm)'))" />
+    <AssemblyMetadata Include="WallpaperDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.WallpaperOfTheDay\bin\$(Configuration)\$(ExtensionTfm)'))" />
     <AssemblyMetadata Include="SamplePackagesDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\SampleExtension\bin\$(Configuration)\net6.0-windows\packages'))" />
     <AssemblyMetadata Include="ExtensionDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ThemeManager\bin\$(Configuration)\$(ExtensionTfm)'))" />
   </ItemGroup>
