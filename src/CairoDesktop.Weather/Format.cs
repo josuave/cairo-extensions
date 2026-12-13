@@ -5,7 +5,7 @@ namespace CairoDesktop.Weather
 {
     internal static class Format
     {
-        public static string Temp(double t) => Math.Round(t).ToString("0", CultureInfo.CurrentCulture) + "°";
+        public static string Temp(double t) => ((int)Math.Round(t, MidpointRounding.AwayFromZero)).ToString(CultureInfo.CurrentCulture) + "°"; // int: no "-0°"
 
         public static string Hour(DateTime t)
         {

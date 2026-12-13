@@ -109,7 +109,8 @@ namespace CairoDesktop.Weather
 
             _results.Style = (Style)Resources["TmList"];
             _results.ItemTemplate = (DataTemplate)Resources["RepoTemplate"];
-            _results.MouseLeftButtonUp += (s, e) => Choose(_results.SelectedItem as Place);
+            // handledEventsToo: ListBoxItem marks the click handled, and clicking the already-selected item must still choose it.
+            _results.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => Choose(_results.SelectedItem as Place)), true);
             _results.KeyDown += (s, e) => { if (e.Key == Key.Enter) { Choose(_results.SelectedItem as Place); e.Handled = true; } };
 
             _status.Opacity = 0.8;

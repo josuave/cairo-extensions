@@ -11,12 +11,15 @@
     <Version>1.0.0</Version>
     <!-- Cairo ships every dependency we use; only our own DLL goes in the Extensions folder. -->
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Infrastructure references WinSparkle; Cairo ships it, so do not copy it next to our DLL. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <CairoSource Condition="'$(CairoSource)' == ''">$(MSBuildThisFileDirectory)..\..\external\cairoshell\Cairo Desktop\</CairoSource>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="$(CairoSource)CairoDesktop.Application\CairoDesktop.Application.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
     <ProjectReference Include="$(CairoSource)CairoDesktop.Common\CairoDesktop.Common.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
+    <ProjectReference Include="$(CairoSource)CairoDesktop.Infrastructure\CairoDesktop.Infrastructure.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
     <ProjectReference Include="$(CairoSource)CairoDesktop.Interop\CairoDesktop.Interop.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
   </ItemGroup>
 

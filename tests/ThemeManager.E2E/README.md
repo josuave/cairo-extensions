@@ -29,6 +29,7 @@ dotnet nuget update source xltl --configfile nuget.config --username <github-use
 ./build-cairo.ps1            # publishes Cairo v0.4.434 (the submodule) self-contained (net6) to .cairo/publish
 $env:XLTL_E2E = '1'
 dotnet test
+# one class: dotnet test --filter-class ThemeManager.E2E.WeatherTests
 ```
 
 Building the tests also builds the extension (`net6.0-windows`, matching the self-contained Cairo) and maps it into the sandbox.

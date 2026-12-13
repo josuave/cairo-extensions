@@ -1,4 +1,5 @@
 using CairoDesktop.Application.Interfaces;
+using CairoDesktop.Infrastructure.ObjectModel;
 using System.Windows.Controls;
 
 namespace CairoDesktop.Weather
@@ -43,7 +44,8 @@ namespace CairoDesktop.Weather
         }
     }
 
-    internal sealed class WeatherMenuBarExtension : IMenuBarExtension<UserControl>
+    // Must derive from UserControlMenuBarExtension: Cairo's MenuBar only loads MenuBarExtensions.OfType<UserControlMenuBarExtension>().
+    internal sealed class WeatherMenuBarExtension : UserControlMenuBarExtension
     {
         private readonly WeatherService _service;
         private readonly System.Action _showSettings;
@@ -54,6 +56,6 @@ namespace CairoDesktop.Weather
             _showSettings = showSettings;
         }
 
-        public UserControl StartControl(IMenuBar host) => new WeatherMenu(_service, _showSettings);
+        public override UserControl StartControl(IMenuBar host) => new WeatherMenu(_service, _showSettings);
     }
 }

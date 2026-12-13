@@ -26,7 +26,9 @@ public class WeatherTests(CairoThemeFixture fixture) : ThemeManagerTest(fixture)
         await cairo.WeatherSearch.FillAsync("Boston");
         await cairo.WeatherSearchButton.ClickAsync();
         await Expect(cairo.WeatherStatus).ToHaveTextAsync(new Regex("Click a place"), new AssertOptions { Timeout = TimeSpan.FromSeconds(30) });
+        // Click only selects in UIA (and the first result is preselected); Enter chooses it.
         await cairo.WeatherResults.GetByRole(ControlType.ListItem).First.ClickAsync();
+        await cairo.WeatherResults.PressAsync("Enter");
         await Expect(cairo.WeatherStatus).ToHaveTextAsync(new Regex("Using Boston"));
 
         // Header switches from "Weather" to a temperature like "34°" once the forecast arrives.
