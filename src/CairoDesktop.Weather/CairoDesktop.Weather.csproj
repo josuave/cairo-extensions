@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net480;net6.0-windows;net10.0-windows</TargetFrameworks>
+    <Platforms>AnyCPU</Platforms>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>CairoDesktop.Weather</RootNamespace>
+    <AssemblyName>CairoDesktop.Weather</AssemblyName>
+    <Version>1.0.0</Version>
+    <!-- Cairo ships every dependency we use; only our own DLL goes in the Extensions folder. -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <CairoSource Condition="'$(CairoSource)' == ''">$(MSBuildThisFileDirectory)..\..\external\cairoshell\Cairo Desktop\</CairoSource>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(CairoSource)CairoDesktop.Application\CairoDesktop.Application.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
+    <ProjectReference Include="$(CairoSource)CairoDesktop.Common\CairoDesktop.Common.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
+    <ProjectReference Include="$(CairoSource)CairoDesktop.Interop\CairoDesktop.Interop.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\ManagerStyles.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net480'">
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net480'">
+    <PackageReference Include="System.ComponentModel.Composition" Version="6.0.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>
