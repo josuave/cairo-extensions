@@ -22,21 +22,28 @@ jobs:
         run: |
           dotnet build src/CairoDesktop.ThemeManager -c Release
           dotnet build src/CairoDesktop.ExtensionManager -c Release
+          dotnet build src/CairoDesktop.VirusTotal -c Release
 
       - name: Upload net6.0-windows (default x64 Cairo)
         uses: actions/upload-artifact@v4
         with:
           name: Managers-net6.0-windows
-          path: src/*/bin/Release/net6.0-windows/CairoDesktop.*Manager.dll
+          path: |
+            src/*/bin/Release/net6.0-windows/CairoDesktop.*Manager.dll
+            src/CairoDesktop.VirusTotal/bin/Release/net6.0-windows/CairoDesktop.VirusTotal.dll
 
       - name: Upload net10.0-windows (ARM64 Cairo)
         uses: actions/upload-artifact@v4
         with:
           name: Managers-net10.0-windows
-          path: src/*/bin/Release/net10.0-windows/CairoDesktop.*Manager.dll
+          path: |
+            src/*/bin/Release/net10.0-windows/CairoDesktop.*Manager.dll
+            src/CairoDesktop.VirusTotal/bin/Release/net10.0-windows/CairoDesktop.VirusTotal.dll
 
       - name: Upload net480 (.NET Framework Cairo)
         uses: actions/upload-artifact@v4
         with:
           name: Managers-net480
-          path: src/*/bin/Release/net480/CairoDesktop.*Manager.dll
+          path: |
+            src/*/bin/Release/net480/CairoDesktop.*Manager.dll
+            src/CairoDesktop.VirusTotal/bin/Release/net480/CairoDesktop.VirusTotal.dll

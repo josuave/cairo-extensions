@@ -8,6 +8,7 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
 | [Extension Manager](src/CairoDesktop.ExtensionManager) | Install, update and remove extensions from GitHub releases or a .zip/.dll |
+| [VirusTotal](src/CairoDesktop.VirusTotal) | Scan files and look up hashes on VirusTotal from file context menus and the menu bar |
 
 ## Theme Manager
 

@@ -1,0 +1,123 @@
+<Window x:Class="CairoDesktop.VirusTotal.Views.ResultWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="VirusTotal"
+        Width="560"
+        MaxHeight="720"
+        SizeToContent="Height"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="True"
+        Background="Transparent"
+        UseLayoutRounding="True"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Grid>
+        <Border Style="{DynamicResource CairoWindowStyle}" />
+        <Border Style="{DynamicResource CairoWindowContainer}">
+            <Grid Margin="32,12,32,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="40" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0"
+                           x:Name="TitleText"
+                           Text="VirusTotal"
+                           TextTrimming="CharacterEllipsis"
+                           Style="{DynamicResource CairoMessageTitle}" />
+
+                <TextBox Grid.Row="1"
+                         x:Name="HashText"
+                         IsReadOnly="True"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         Foreground="{Binding ElementName=TitleText, Path=Foreground}"
+                         FontFamily="Consolas"
+                         FontSize="11"
+                         Margin="0,0,0,8"
+                         ToolTip="SHA-256" />
+
+                <StackPanel Grid.Row="2"
+                            x:Name="ProgressPanel"
+                            Margin="0,4,0,12">
+                    <TextBlock x:Name="StatusText"
+                               TextWrapping="Wrap"
+                               Foreground="{Binding ElementName=TitleText, Path=Foreground}"
+                               Margin="0,0,0,6" />
+                    <ProgressBar x:Name="Progress"
+                                 IsIndeterminate="True"
+                                 Height="4" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="3"
+                            x:Name="VerdictPanel"
+                            Visibility="Collapsed"
+                            Margin="0,4,0,8">
+                    <TextBlock x:Name="VerdictText"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="DetailsText"
+                               TextWrapping="Wrap"
+                               Margin="0,6,0,0"
+                               Foreground="{Binding ElementName=TitleText, Path=Foreground}" />
+                </StackPanel>
+
+                <ListView Grid.Row="4"
+                          x:Name="DetectionsList"
+                          Visibility="Collapsed"
+                          MaxHeight="240"
+                          Margin="0,0,0,12">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Security vendor"
+                                            Width="170"
+                                            DisplayMemberBinding="{Binding Engine}" />
+                            <GridViewColumn Header="Result"
+                                            Width="300"
+                                            DisplayMemberBinding="{Binding Result}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+
+                <TextBlock Grid.Row="5"
+                           x:Name="FooterText"
+                           TextWrapping="Wrap"
+                           FontSize="11"
+                           Opacity="0.8"
+                           Visibility="Collapsed"
+                           Margin="0,0,0,8"
+                           Foreground="{Binding ElementName=TitleText, Path=Foreground}" />
+
+                <StackPanel Grid.Row="6"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <Button x:Name="UploadButton"
+                            Content="Upload for analysis"
+                            Visibility="Collapsed"
+                            Style="{DynamicResource CairoMessageButton}"
+                            Click="UploadButton_Click" />
+                    <Button x:Name="OpenButton"
+                            Content="View on VirusTotal"
+                            Visibility="Collapsed"
+                            Style="{DynamicResource CairoMessageButton}"
+                            Click="OpenButton_Click" />
+                    <Button x:Name="CloseButton"
+                            Content="Close"
+                            IsCancel="True"
+                            IsDefault="True"
+                            Style="{DynamicResource CairoMessageButton}"
+                            Click="CloseButton_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

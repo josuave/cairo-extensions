@@ -1,0 +1,8 @@
+<UserControl x:Class="CairoDesktop.VirusTotal.Views.HashInputControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Margin="0,8,0,0">
+    <TextBox x:Name="HashBox"
+             FontFamily="Consolas"
+             Padding="4,3" />
+</UserControl>
