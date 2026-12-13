@@ -90,6 +90,14 @@ namespace CairoDesktop.Weather
 
         private void UpdateHeader()
         {
+            UpdateHeaderCore();
+            // Expose what the bar shows to UI Automation (screen readers, tests).
+            AutomationProperties.SetName(_root, _headerText.Text);
+            AutomationProperties.SetHelpText(_root, _root.ToolTip as string ?? "");
+        }
+
+        private void UpdateHeaderCore()
+        {
             Forecast f = _service.Forecast;
             switch (_service.State)
             {

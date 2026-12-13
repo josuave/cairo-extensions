@@ -11,7 +11,7 @@ public abstract class ThemeManagerTest(CairoThemeFixture fixture) : SandboxTest(
     protected async Task<CairoUi> LaunchCairoAsync()
     {
         await Sandbox.RunAsync("cmd.exe",
-            $@"/c rmdir /s /q ""{CairoThemeFixture.ThemesDir}"" & rmdir /s /q ""{CairoThemeFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoThemeFixture.ExtensionManagerDataDir}"" & del /q ""{CairoThemeFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & exit /b 0");
+            $@"/c rmdir /s /q ""{CairoThemeFixture.ThemesDir}"" & rmdir /s /q ""{CairoThemeFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoThemeFixture.ExtensionManagerDataDir}"" & rmdir /s /q ""{CairoThemeFixture.WeatherDataDir}"" & del /q ""{CairoThemeFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & exit /b 0");
         await Sandbox.Files.WriteAllTextAsync(CairoThemeFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
         return await StartCairoAsync();
     }
@@ -95,6 +95,22 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
     public Locator ExtRemoveButton => ExtManager.GetByAutomationId("RemoveButton");
     public Locator ExtStatus => ExtManager.GetByAutomationId("StatusText");
     public Locator Extension(string name) => ExtList.GetByRole(ControlType.ListItem, name);
+
+    // Weather
+    public Locator Weather => MenuBar.GetByAutomationId("WeatherMenuItem");
+    public Locator WeatherSettingsMenuItem => Weather.GetByRole(ControlType.MenuItem, "Weather settings...");
+    public Locator WeatherSettings => app.Window(automationId: "WeatherSettingsWindow");
+    public Locator WeatherSearch => WeatherSettings.GetByAutomationId("LocationSearch");
+    public Locator WeatherSearchButton => WeatherSettings.GetByAutomationId("SearchButton");
+    public Locator WeatherResults => WeatherSettings.GetByAutomationId("LocationResults");
+    public Locator WeatherStatus => WeatherSettings.GetByAutomationId("StatusText");
+
+    public async Task OpenWeatherSettingsAsync()
+    {
+        await Weather.ClickAsync();
+        await WeatherSettingsMenuItem.ClickAsync();
+        await Assertions.Expect(WeatherSettings).ToBeVisibleAsync();
+    }
 
     public async Task OpenExtensionManagerAsync()
     {

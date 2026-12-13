@@ -16,6 +16,7 @@ public sealed class CairoThemeFixture : SandboxFixture
     public const string ExtensionGuestDir = @"C:\ThemeManager";
     public const string ExtensionManagerGuestDir = @"C:\ExtensionManager";
     public const string PackagesGuestDir = @"C:\Packages";
+    public const string WeatherGuestDir = @"C:\Weather";
 
     public const string DataDir = @"C:\Users\WDAGUtilityAccount\AppData\Local\Cairo Desktop";
     public const string SettingsPath = DataDir + @"\settings.json";
@@ -23,6 +24,7 @@ public sealed class CairoThemeFixture : SandboxFixture
     public const string ManagerDataDir = DataDir + @"\ThemeManager";
     public const string ExtensionsDir = DataDir + @"\Extensions";
     public const string ExtensionManagerDataDir = DataDir + @"\ExtensionManager";
+    public const string WeatherDataDir = DataDir + @"\Weather";
 
     /// <summary>Opt in with XLTL_E2E=1.</summary>
     public override string? SkipReason => SkipUnlessOptedIn;
@@ -41,7 +43,7 @@ public sealed class CairoThemeFixture : SandboxFixture
                 await sandbox.RunAsync("reg.exe",
                     @"add ""HKCU\Software\Cairo Development Team\Cairo Desktop Environment\WinSparkle"" /v CheckForUpdates /t REG_SZ /d 0 /f");
                 await sandbox.RunAsync("cmd.exe",
-                    $@"/c mkdir ""{ExtensionsDir}"" & copy /y ""{ExtensionGuestDir}\CairoDesktop.ThemeManager.dll"" ""{ExtensionsDir}\"" & copy /y ""{ExtensionManagerGuestDir}\CairoDesktop.ExtensionManager.dll"" ""{ExtensionsDir}\""");
+                    $@"/c mkdir ""{ExtensionsDir}"" & copy /y ""{ExtensionGuestDir}\CairoDesktop.ThemeManager.dll"" ""{ExtensionsDir}\"" & copy /y ""{ExtensionManagerGuestDir}\CairoDesktop.ExtensionManager.dll"" ""{ExtensionsDir}\"" & copy /y ""{WeatherGuestDir}\CairoDesktop.Weather.dll"" ""{ExtensionsDir}\""");
             },
         };
         options.MappedFolders.Add(new MappedFolder(HostDir("CAIRO_DIR", "CairoDefaultDir", "CairoDesktop.exe",
@@ -50,6 +52,8 @@ public sealed class CairoThemeFixture : SandboxFixture
             "Build the tests (which builds the extension), or set THEMEMANAGER_DIR."), ExtensionGuestDir));
         options.MappedFolders.Add(new MappedFolder(HostDir("EXTENSIONMANAGER_DIR", "ExtensionManagerDefaultDir", "CairoDesktop.ExtensionManager.dll",
             "Build the tests (which builds the extension), or set EXTENSIONMANAGER_DIR."), ExtensionManagerGuestDir));
+        options.MappedFolders.Add(new MappedFolder(HostDir("WEATHER_DIR", "WeatherDefaultDir", "CairoDesktop.Weather.dll",
+            "Build the tests (which builds the extension), or set WEATHER_DIR."), WeatherGuestDir));
         options.MappedFolders.Add(new MappedFolder(HostDir("SAMPLE_PACKAGES_DIR", "SamplePackagesDefaultDir", "CairoDesktop.SampleExtension-net6.0-windows.zip",
             "Build the tests (which builds the sample extension)."), PackagesGuestDir));
         return options;
