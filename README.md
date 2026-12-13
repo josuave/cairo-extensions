@@ -15,6 +15,7 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 
 - Accepts `owner/repo`, `https://github.com/owner/repo`, or `https://github.com/owner/repo/tree/<branch>/<folder>` to install just one folder.
 - Downloads the repo zip (no git needed) and copies every `.xaml` `ResourceDictionary` into `%LOCALAPPDATA%\Cairo Desktop\Themes\`. One repo can hold many themes.
+- **Omarchy themes work too**: point it at any Omarchy theme repo (e.g. `vyrx-dev/omarchy-aamis-theme`, or `https://github.com/basecamp/omarchy/tree/master/themes` for all stock ones). Each folder with a `colors.toml` (or older `alacritty.toml`) becomes a Cairo theme named `Omarchy <Name>`, built from the palette with the same templates as the bundled Omarchy collection.
 - Keeps `%LOCALAPPDATA%\Cairo Desktop\ThemeManager\repos.json` (repo, branch, commit, files), so it can:
   - **Update**: compare the branch head with the installed commit, re-download if changed, delete themes removed upstream, reload the current theme.
   - **Remove**: delete exactly the files that repo installed. Falls back to Default if the current theme goes.

@@ -34,6 +34,26 @@ public class ThemeManagerTests(CairoThemeFixture fixture) : ThemeManagerTest(fix
     }
 
     [Fact]
+    public async Task Installs_an_Omarchy_theme_repo_by_converting_its_palette()
+    {
+        const string repo = "vyrx-dev/omarchy-aamis-theme";
+        var cairo = await LaunchCairoAsync();
+        await cairo.OpenManagerAsync();
+
+        await cairo.InstallAsync(repo);
+
+        await Expect(cairo.Repo(repo)).ToBeVisibleAsync(Download);
+        await Expect(cairo.Status).ToHaveTextAsync(new Regex(@"\b1 theme\b"));
+        await Expect(cairo.Theme("Omarchy Aamis")).ToBeVisibleAsync();
+        Assert.True(await GuestFileExistsAsync($@"{CairoThemeFixture.ThemesDir}\Omarchy Aamis.xaml"));
+
+        await cairo.Theme("Omarchy Aamis").SelectAsync();
+        await cairo.ApplyButton.ClickAsync();
+        await ExpectThemeSettingAsync("Omarchy Aamis");
+        await Expect(cairo.Status).ToHaveTextAsync(new Regex("Applied Omarchy Aamis"));
+    }
+
+    [Fact]
     public async Task Apply_sets_the_theme_and_Remove_falls_back_to_Default()
     {
         var cairo = await LaunchCairoAsync();

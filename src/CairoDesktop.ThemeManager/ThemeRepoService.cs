@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace CairoDesktop.ThemeManager
@@ -19,7 +20,7 @@ namespace CairoDesktop.ThemeManager
         public string Summary()
         {
             if (!Changed) return $"{Repo.Owner}/{Repo.Name} is up to date ({Repo.ShortCommit}).";
-            string s = $"{Repo.Owner}/{Repo.Name} @ {Repo.ShortCommit}: {Repo.Files.Count} themes";
+            string s = $"{Repo.Owner}/{Repo.Name} @ {Repo.ShortCommit}: {Repo.Files.Count} theme" + (Repo.Files.Count == 1 ? "" : "s");
             if (Added.Count > 0) s += $", {Added.Count} new";
             if (Removed.Count > 0) s += $", {Removed.Count} removed";
             if (Skipped.Count > 0) s += $", {Skipped.Count} skipped:\n  " + string.Join("\n  ", Skipped);
@@ -121,7 +122,7 @@ namespace CairoDesktop.ThemeManager
                     ExtractThemes(zip, target.SubPath, repo, manifest, result);
 
                     if (repo.Files.Count == 0)
-                        throw new InvalidOperationException("No Cairo themes (.xaml ResourceDictionary files) found in that repo"
+                        throw new InvalidOperationException("No Cairo themes (.xaml ResourceDictionary files) or Omarchy themes (colors.toml) found in that repo"
                             + (target.SubPath != null ? $" under '{target.SubPath}'." : ".")
                             + (result.Skipped.Count > 0 ? "\n  " + string.Join("\n  ", result.Skipped) : ""));
 
@@ -154,41 +155,29 @@ namespace CairoDesktop.ThemeManager
         {
             string prefix = string.IsNullOrEmpty(subPath) ? null : subPath.Replace('\\', '/').Trim('/') + "/";
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var palettes = new SortedDictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase); // dir -> palette file
 
             using (ZipArchive archive = ZipFile.OpenRead(zipPath))
             {
                 foreach (ZipArchiveEntry entry in archive.Entries)
                 {
-                    if (!entry.FullName.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)) continue;
-
                     // GitHub zipballs wrap everything in "<owner>-<repo>-<sha>/".
                     int slash = entry.FullName.IndexOf('/');
                     string relative = slash >= 0 ? entry.FullName.Substring(slash + 1) : entry.FullName;
                     if (prefix != null && !relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
-
                     string fileName = Path.GetFileName(relative);
+
+                    if (OmarchyConverter.IsPaletteFile(fileName))
+                    {
+                        // Omarchy theme folder: prefer colors.toml over the older alacritty.toml.
+                        string dir = relative.Substring(0, relative.Length - fileName.Length);
+                        if (!palettes.TryGetValue(dir, out ZipArchiveEntry have) || fileName.Equals(OmarchyConverter.ColorsFile, StringComparison.OrdinalIgnoreCase))
+                            palettes[dir] = entry;
+                        continue;
+                    }
+
+                    if (!entry.FullName.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)) continue;
                     if (string.IsNullOrEmpty(fileName) || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) continue;
-
-                    string theme = Path.GetFileNameWithoutExtension(fileName);
-                    if (string.Equals(theme, "Cairo", StringComparison.OrdinalIgnoreCase) || string.Equals(theme, "Default", StringComparison.OrdinalIgnoreCase))
-                    {
-                        result.Skipped.Add($"{relative}: reserved name");
-                        continue;
-                    }
-
-                    if (!seen.Add(fileName))
-                    {
-                        result.Skipped.Add($"{relative}: duplicate name in repo");
-                        continue;
-                    }
-
-                    InstalledRepo owner = manifest.OwnerOf(fileName);
-                    string dest = Path.Combine(_paths.ThemesFolder, fileName);
-                    if (owner != null && owner.Key != repo.Key)
-                    {
-                        result.Skipped.Add($"{relative}: already installed by {owner.Owner}/{owner.Name}");
-                        continue;
-                    }
 
                     byte[] bytes;
                     using (Stream s = entry.Open())
@@ -197,37 +186,86 @@ namespace CairoDesktop.ThemeManager
                         s.CopyTo(ms);
                         bytes = ms.ToArray();
                     }
+                    AddTheme(relative, fileName, bytes, repo, manifest, result, seen, quietIfNotTheme: true);
+                }
 
-                    string problem;
-                    using (var ms = new MemoryStream(bytes))
-                        problem = XamlSafety.Check(ms);
-                    if (problem != null)
+                foreach (KeyValuePair<string, ZipArchiveEntry> p in palettes)
+                {
+                    string dir = p.Key.TrimEnd('/');
+                    string folder = dir.Length == 0 ? repo.Name : dir.Substring(dir.LastIndexOf('/') + 1);
+                    string theme = OmarchyConverter.ThemeName(folder);
+                    string relative = p.Value.FullName.Substring(p.Value.FullName.IndexOf('/') + 1);
+
+                    string text;
+                    using (var r = new StreamReader(p.Value.Open()))
+                        text = r.ReadToEnd();
+                    string source = $"the Omarchy theme {repo.Owner}/{repo.Name}" + (dir.Length > 0 ? "/" + dir : "");
+                    string xaml = OmarchyConverter.Convert(OmarchyConverter.Parse(p.Value.Name, text), theme, source, out string problem);
+                    if (xaml == null)
                     {
-                        // Non-theme XAML (e.g. a WPF app) is common in repos; only report real-looking themes.
-                        if (problem != "root is not a WPF ResourceDictionary")
+                        // An alacritty.toml without a palette is usually terminal config, not a theme.
+                        if (!p.Value.Name.Equals(OmarchyConverter.AlacrittyFile, StringComparison.OrdinalIgnoreCase))
                             result.Skipped.Add($"{relative}: {problem}");
                         continue;
                     }
-
-                    bool existedBefore = File.Exists(dest);
-                    if (existedBefore && owner == null)
-                    {
-                        // A hand-installed theme with the same name: keep a backup rather than clobbering it.
-                        string backup = dest + ".bak";
-                        if (!File.Exists(backup)) File.Copy(dest, backup);
-                    }
-
-                    string tmp = dest + ".tmp";
-                    File.WriteAllBytes(tmp, bytes);
-                    if (File.Exists(dest)) File.Delete(dest);
-                    File.Move(tmp, dest);
-
-                    repo.Files.Add(fileName);
-                    if (owner == null) result.Added.Add(theme);
+                    AddTheme(relative, theme + ".xaml", new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(xaml)).ToArray(),
+                        repo, manifest, result, seen, quietIfNotTheme: false);
                 }
             }
 
             repo.Files.Sort(StringComparer.OrdinalIgnoreCase);
+        }
+
+        private void AddTheme(string relative, string fileName, byte[] bytes, InstalledRepo repo, Manifest manifest, InstallResult result,
+            HashSet<string> seen, bool quietIfNotTheme)
+        {
+            string theme = Path.GetFileNameWithoutExtension(fileName);
+            if (string.Equals(theme, "Cairo", StringComparison.OrdinalIgnoreCase) || string.Equals(theme, "Default", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Skipped.Add($"{relative}: reserved name");
+                return;
+            }
+
+            if (!seen.Add(fileName))
+            {
+                result.Skipped.Add($"{relative}: duplicate name in repo");
+                return;
+            }
+
+            InstalledRepo owner = manifest.OwnerOf(fileName);
+            string dest = Path.Combine(_paths.ThemesFolder, fileName);
+            if (owner != null && owner.Key != repo.Key)
+            {
+                result.Skipped.Add($"{relative}: already installed by {owner.Owner}/{owner.Name}");
+                return;
+            }
+
+            string problem;
+            using (var ms = new MemoryStream(bytes))
+                problem = XamlSafety.Check(ms);
+            if (problem != null)
+            {
+                // Non-theme XAML (e.g. a WPF app) is common in repos; only report real-looking themes.
+                if (!quietIfNotTheme || problem != "root is not a WPF ResourceDictionary")
+                    result.Skipped.Add($"{relative}: {problem}");
+                return;
+            }
+
+            bool existedBefore = File.Exists(dest);
+            if (existedBefore && owner == null)
+            {
+                // A hand-installed theme with the same name: keep a backup rather than clobbering it.
+                string backup = dest + ".bak";
+                if (!File.Exists(backup)) File.Copy(dest, backup);
+            }
+
+            string tmp = dest + ".tmp";
+            File.WriteAllBytes(tmp, bytes);
+            if (File.Exists(dest)) File.Delete(dest);
+            File.Move(tmp, dest);
+
+            repo.Files.Add(fileName);
+            if (owner == null) result.Added.Add(theme);
         }
 
         private static void TryDelete(string path)

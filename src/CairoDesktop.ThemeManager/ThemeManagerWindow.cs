@@ -32,7 +32,7 @@ namespace CairoDesktop.ThemeManager
 
         private readonly Border _base = new Border();
         private readonly TextBox _url = new TextBox();
-        private readonly TextBlock _urlHint = new TextBlock { Text = "owner/repo  or  https://github.com/owner/repo/tree/branch/folder", IsHitTestVisible = false };
+        private readonly TextBlock _urlHint = new TextBlock { Text = "owner/repo, a GitHub URL, or an Omarchy theme repo", IsHitTestVisible = false };
         private readonly ListBox _repos = new ListBox();
         private readonly ListBox _themes = new ListBox();
         private readonly TextBlock _themesLabel = new TextBlock();
