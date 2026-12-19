@@ -65,12 +65,14 @@ Each check makes one or two GitHub API calls per theme repo and one per extensio
 
 ### Install
 
-1. Get the DLL matching your Cairo build from the latest [Build](../../actions/workflows/build.yml) run's artifacts:
+1. Download the zip matching your Cairo build from the [latest release](../../releases/latest):
    - `net6.0-windows`: default 64-bit installer
    - `net10.0-windows`: ARM64 installer
    - `net480`: the `_net480` installers
-2. Copy `CairoDesktop.ThemeManager.dll` to `%LOCALAPPDATA%\Cairo Desktop\Extensions\`.
+2. Copy the DLL (e.g. `CairoDesktop.ThemeManager.dll`) to `%LOCALAPPDATA%\Cairo Desktop\Extensions\`.
 3. Restart Cairo. Uninstall by deleting the DLL.
+
+Once the Extension Manager is installed, it can install and update the rest: **Extensions...** → `josuave/cairo-extensions`.
 
 ### Tests
 
@@ -81,7 +83,12 @@ UI tests run Cairo in Windows Sandbox with [xltl](https://github.com/josuave/xlt
 ```sh
 git clone --recursive https://github.com/josuave/cairo-extensions
 dotnet build src/CairoDesktop.ThemeManager -c Release
+dotnet build src/CairoDesktop.ExtensionManager -c Release
 # on Linux/macOS add: -p:EnableWindowsTargeting=true
 ```
 
-Builds against Cairo's own projects from the `external/cairoshell` submodule (upstream `cairoshell/cairoshell`) without copying them: only `CairoDesktop.ThemeManager.dll` is output. Needs the .NET 10 SDK.
+Builds against Cairo's own projects from the `external/cairoshell` submodule (upstream `cairoshell/cairoshell`) without copying them: only the extension DLLs are output. Needs the .NET 10 SDK.
+
+## License
+
+[Apache License 2.0](LICENSE), the same as [Cairo Desktop](https://github.com/cairoshell/cairoshell/blob/master/LICENSE).
