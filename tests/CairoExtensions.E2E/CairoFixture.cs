@@ -23,6 +23,7 @@ public sealed class CairoFixture : SandboxFixture
     public const string ManagerDataDir = DataDir + @"\ThemeManager";
     public const string ExtensionsDir = DataDir + @"\Extensions";
     public const string ExtensionManagerDataDir = DataDir + @"\ExtensionManager";
+    public const string UpdateChecksPath = DataDir + @"\GitHub\update-checks.json";
 
     /// <summary>Opt in with XLTL_E2E=1.</summary>
     public override string? SkipReason => SkipUnlessOptedIn;

@@ -21,6 +21,7 @@ namespace CairoDesktop.ExtensionManager
     {
         private readonly ExtensionService _service;
         private readonly ICairoApplication _app;
+        private readonly BackgroundUpdateChecker<ExtensionPackage> _checker;
 
         private readonly Border _base = new Border();
         private readonly TextBox _input = new TextBox();
@@ -33,10 +34,12 @@ namespace CairoDesktop.ExtensionManager
         private readonly List<Button> _busyButtons = new List<Button>();
         private Dictionary<string, ExtensionPackage> _updates = new Dictionary<string, ExtensionPackage>(StringComparer.OrdinalIgnoreCase);
 
-        public ExtensionManagerWindow(ExtensionService service, ICairoApplication app)
+        public ExtensionManagerWindow(ExtensionService service, ICairoApplication app, BackgroundUpdateChecker<ExtensionPackage> checker)
         {
             _service = service;
             _app = app;
+            _checker = checker;
+            _updates = checker.Snapshot();
 
             Title = "Cairo Extension Manager";
             Width = 820;
@@ -158,8 +161,20 @@ namespace CairoDesktop.ExtensionManager
 
             UpdateTokenButton();
             Refresh();
-            SetStatus("Extensions install to " + _service.Paths.ExtensionsFolder);
+            SetStatus(_updates.Count > 0 ? UpdatesAvailableText() : "Extensions install to " + _service.Paths.ExtensionsFolder);
+
+            // The background check can finish while the window is open.
+            Action onUpdates = () =>
+            {
+                _updates = _checker.Snapshot();
+                Refresh();
+            };
+            _checker.Changed += onUpdates;
+            Closed += (s, e) => _checker.Changed -= onUpdates;
         }
+
+        private string UpdatesAvailableText() =>
+            $"Updates available: {string.Join(", ", _updates.Select(u => $"{u.Key} {u.Value.Version}"))}.";
 
         // ---------- actions ----------
 
@@ -206,10 +221,9 @@ namespace CairoDesktop.ExtensionManager
             await Run("Checking for updates...", async () =>
             {
                 _updates = await _service.CheckUpdatesAsync();
+                _checker.Set(_updates);
                 Refresh();
-                SetStatus(_updates.Count == 0
-                    ? "Everything installed from GitHub is up to date."
-                    : $"Updates available: {string.Join(", ", _updates.Select(u => $"{u.Key} {u.Value.Version}"))}.");
+                SetStatus(_updates.Count == 0 ? "Everything installed from GitHub is up to date." : UpdatesAvailableText());
             });
         }
 
@@ -233,6 +247,7 @@ namespace CairoDesktop.ExtensionManager
                     }
                     message = await _service.InstallAsync(p);
                     _updates.Remove(e.Name);
+                    _checker.Remove(e.Name);
                 }
                 Refresh(e.Name);
                 SetStatus(message + " Restart Cairo to load it.");
@@ -249,6 +264,8 @@ namespace CairoDesktop.ExtensionManager
             try
             {
                 string message = _service.Remove(row.Info);
+                _updates.Remove(row.Title);
+                _checker.Remove(row.Title);
                 Refresh(row.Title);
                 SetStatus(message);
             }

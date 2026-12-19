@@ -29,6 +29,7 @@ namespace CairoDesktop.ThemeManager
         private readonly Settings _settings;
         private readonly ICairoApplication _app;
         private readonly ThemeLibrary _library;
+        private readonly BackgroundUpdateChecker<string> _updates;
 
         private readonly Border _base = new Border();
         private readonly TextBox _url = new TextBox();
@@ -43,9 +44,11 @@ namespace CairoDesktop.ThemeManager
         private readonly List<Button> _busyButtons = new List<Button>();
         private string _previewing;
 
-        public ThemeManagerWindow(ThemeRepoService service, IThemeService themeService, Settings settings, ICairoApplication app)
+        public ThemeManagerWindow(ThemeRepoService service, IThemeService themeService, Settings settings, ICairoApplication app,
+            BackgroundUpdateChecker<string> updates)
         {
             _service = service;
+            _updates = updates;
             _themeService = themeService;
             _settings = settings;
             _app = app;
@@ -210,8 +213,18 @@ namespace CairoDesktop.ThemeManager
             UpdateTokenButton();
             RefreshRepos();
             SetPreview(null);
-            SetStatus("Themes install to " + _service.Paths.ThemesFolder);
+            SetStatus(_updates.Pending.Count > 0
+                ? UpdatesAvailableText()
+                : "Themes install to " + _service.Paths.ThemesFolder);
+
+            // The background check can finish while the window is open.
+            Action onUpdates = () => RefreshRepos();
+            _updates.Changed += onUpdates;
+            Closed += (s, e) => _updates.Changed -= onUpdates;
         }
+
+        private string UpdatesAvailableText() =>
+            "Updates available for " + string.Join(", ", _updates.Pending.Keys) + ". Click Update all to install them.";
 
         // ---------- preview ----------
 
@@ -270,6 +283,7 @@ namespace CairoDesktop.ThemeManager
             await Run("Checking " + row.Title + "...", async () =>
             {
                 InstallResult result = await _service.UpdateAsync(row.Repo);
+                _updates.Remove(row.Repo.Key);
                 if (result.Changed) _library.Invalidate();
                 RefreshRepos(row.Repo.Key);
                 SetStatus(result.Summary() + ReapplyIfCurrentChanged(result));
@@ -281,6 +295,7 @@ namespace CairoDesktop.ThemeManager
             await Run("Checking all sources...", async () =>
             {
                 List<InstallResult> results = await _service.UpdateAllAsync();
+                _updates.Set(new Dictionary<string, string>());
                 if (results.Any(r => r.Changed)) _library.Invalidate();
                 RefreshRepos();
                 SetStatus(results.Count == 0
@@ -301,6 +316,7 @@ namespace CairoDesktop.ThemeManager
             {
                 SetPreview(null); // don't hold a preview of files we're deleting
                 List<string> removed = _service.Remove(row.Repo);
+                _updates.Remove(row.Repo.Key);
                 _library.Invalidate();
                 string note = "";
                 if (removed.Contains(_settings.Theme, StringComparer.OrdinalIgnoreCase))
@@ -374,7 +390,7 @@ namespace CairoDesktop.ThemeManager
             List<RepoRow> rows;
             try
             {
-                rows = _service.GetRepos().Select(r => new RepoRow(r)).ToList();
+                rows = _service.GetRepos().Select(r => new RepoRow(r, _updates.Pending.ContainsKey(r.Key))).ToList();
             }
             catch (Exception ex)
             {
@@ -482,12 +498,12 @@ namespace CairoDesktop.ThemeManager
             public string Title { get; }
             public string Detail { get; }
 
-            public RepoRow(InstalledRepo r)
+            public RepoRow(InstalledRepo r, bool updateAvailable)
             {
                 Repo = r;
                 Title = $"{r.Owner}/{r.Name}";
                 string path = string.IsNullOrEmpty(r.SubPath) ? "" : $"/{r.SubPath} · ";
-                Detail = $"{path}{r.Branch} @ {r.ShortCommit} · {r.Files.Count} themes";
+                Detail = $"{path}{r.Branch} @ {r.ShortCommit} · {r.Files.Count} themes" + (updateAvailable ? " · update available" : "");
             }
 
             // UI Automation names list items by ToString().

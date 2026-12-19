@@ -10,6 +10,7 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Apply_sets_the_theme_and_Remove_falls_back_to_Default` | Apply writes `Theme` to settings.json; Remove deletes files and resets to Default |
 | `Selecting_a_theme_previews_it_on_the_window_without_applying` | Selecting a theme redraws the window in its colors; settings untouched until Apply |
 | `Update_reports_up_to_date_for_a_pinned_tag` | Update compares commits |
+| `Background_check_flags_an_outdated_repo_in_the_menu_until_updated` | Startup check marks **Themes... (1 update)** and lists the repo in the manager; Update all clears the menu label |
 | `Rejects_text_that_is_not_a_GitHub_repo` | Bad input fails cleanly, nothing written |
 | `Extensions_menu_opens_manager_listing_installed_extensions` | **Extensions...** opens the Extension Manager; both managers listed |
 | `Installed_extension_loads_after_restart_and_unloads_after_remove` | Install the sample extension from a zip, restart: its menu item appears; remove, restart: gone, no leftovers |

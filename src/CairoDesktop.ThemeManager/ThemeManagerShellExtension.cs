@@ -1,6 +1,8 @@
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common;
+using CairoDesktop.ManagerCommon;
 using System;
+using System.IO;
 
 namespace CairoDesktop.ThemeManager
 {
@@ -10,6 +12,7 @@ namespace CairoDesktop.ThemeManager
         private readonly IThemeService _themeService;
         private readonly Settings _settings;
         private ThemesMenuItem _menuItem;
+        private BackgroundUpdateChecker<string> _updates;
 
         public ThemeManagerShellExtension(ICairoApplication app, IThemeService themeService, Settings settings)
         {
@@ -21,12 +24,18 @@ namespace CairoDesktop.ThemeManager
         public void Start()
         {
             var service = new ThemeRepoService(ThemePaths.Default);
-            _menuItem = new ThemesMenuItem(() => new ThemeManagerWindow(service, _themeService, _settings, _app));
+            _updates = new BackgroundUpdateChecker<string>(service.CheckUpdatesAsync,
+                UpdateCheckSettings.Load(Path.GetDirectoryName(service.Paths.ThemesFolder)));
+            _menuItem = new ThemesMenuItem(() => new ThemeManagerWindow(service, _themeService, _settings, _app, _updates));
+            _updates.Changed += () => _menuItem?.SetHeader(_updates.MenuHeader(ThemesMenuItem.BaseHeader));
             _app.CairoMenu.Add(_menuItem);
+            _updates.Start();
         }
 
         public void Stop()
         {
+            _updates?.Dispose();
+            _updates = null;
             if (_menuItem != null)
             {
                 _app.CairoMenu.Remove(_menuItem);
@@ -38,12 +47,22 @@ namespace CairoDesktop.ThemeManager
 
     internal sealed class ThemesMenuItem : IMenuItem
     {
+        public const string BaseHeader = "Themes...";
+
         private readonly Func<ThemeManagerWindow> _factory;
         private ThemeManagerWindow _window;
 
         public ThemesMenuItem(Func<ThemeManagerWindow> factory) => _factory = factory;
 
-        public string Header => "Themes...";
+        public string Header { get; private set; } = BaseHeader;
+
+        /// <summary>Shows the update count in the Cairo menu, including a menu Cairo has already built.</summary>
+        public void SetHeader(string header)
+        {
+            string old = Header;
+            Header = header;
+            CairoMenuHeaders.Retitle(old, header);
+        }
 
         public void MenuItem_Click<TEventArgs>(object sender, TEventArgs e) where TEventArgs : EventArgs
         {

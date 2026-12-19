@@ -113,6 +113,38 @@ public class ThemeManagerTests(CairoFixture fixture) : CairoTest(fixture)
     }
 
     [Fact]
+    public async Task Background_check_flags_an_outdated_repo_in_the_menu_until_updated()
+    {
+        // Cairo's stock themes as if installed from an older commit, and the first check right at startup.
+        var cairo = await LaunchCairoAsync(async () =>
+        {
+            await WriteGuestFileAsync(CairoFixture.ManagerDataDir + @"\repos.json", $$"""
+                { "Repos": [ {
+                    "Url": "{{StockThemesRepo}}", "Owner": "cairoshell", "Name": "cairoshell",
+                    "Branch": "v0.4.434", "TrackDefault": false, "SubPath": "Cairo Desktop/Cairo Desktop/Themes",
+                    "Commit": "0000000000000000000000000000000000000000", "Files": []
+                } ] }
+                """);
+            await WriteGuestFileAsync(CairoFixture.UpdateChecksPath, """{ "FirstCheckDelaySeconds": 0 }""");
+        });
+
+        await cairo.CairoMenu.ClickAsync();
+        var flagged = cairo.CairoMenu.GetByRole(ControlType.MenuItem, "Themes... (1 update)");
+        await Expect(flagged).ToBeVisibleAsync(Download);
+
+        await flagged.ClickAsync();
+        await Expect(cairo.Manager).ToBeVisibleAsync();
+        await Expect(cairo.Status).ToHaveTextAsync(new Regex($"Updates available for {StockThemesRepo}"));
+
+        await cairo.UpdateAllButton.ClickAsync();
+        await Expect(cairo.Status).ToHaveTextAsync(new Regex("5 themes"), Download);
+
+        await cairo.CairoMenu.ClickAsync();
+        await Expect(cairo.ThemesMenuItem).ToBeVisibleAsync();
+        await Expect(cairo.CairoMenu.GetByRole(ControlType.MenuItem, "Themes... (1 update)")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task Rejects_text_that_is_not_a_GitHub_repo()
     {
         var cairo = await LaunchCairoAsync();

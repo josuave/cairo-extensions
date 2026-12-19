@@ -7,13 +7,24 @@ public abstract class CairoTest(CairoFixture fixture) : SandboxTest(fixture)
     protected const string StockThemesUrl = "https://github.com/cairoshell/cairoshell/tree/v0.4.434/Cairo Desktop/Cairo Desktop/Themes";
     protected const string StockThemesRepo = "cairoshell/cairoshell";
 
-    /// <summary>Clears installed themes, test extensions and both managers' data, resets settings, then starts Cairo.</summary>
-    protected async Task<CairoUi> LaunchCairoAsync()
+    /// <summary>
+    /// Clears installed themes, test extensions, both managers' data and update-check settings, resets settings,
+    /// runs <paramref name="prepare"/> (to seed state Cairo reads at startup), then starts Cairo.
+    /// </summary>
+    protected async Task<CairoUi> LaunchCairoAsync(Func<Task>? prepare = null)
     {
         await Sandbox.RunAsync("cmd.exe",
-            $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoFixture.ExtensionManagerDataDir}"" & del /q ""{CairoFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & exit /b 0");
+            $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoFixture.ExtensionManagerDataDir}"" & del /q ""{CairoFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & del /q ""{CairoFixture.UpdateChecksPath}"" & exit /b 0");
         await Sandbox.Files.WriteAllTextAsync(CairoFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
+        if (prepare != null) await prepare();
         return await StartCairoAsync();
+    }
+
+    /// <summary>Writes a guest file, creating its folder.</summary>
+    protected async Task WriteGuestFileAsync(string path, string text)
+    {
+        await Sandbox.RunAsync("cmd.exe", $@"/c mkdir ""{Path.GetDirectoryName(path)}"" & exit /b 0");
+        await Sandbox.Files.WriteAllTextAsync(path, text);
     }
 
     /// <summary>Starts Cairo without resetting anything.</summary>
@@ -74,6 +85,7 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
     public Locator RepoList => Manager.GetByAutomationId("RepoList");
     public Locator ThemeList => Manager.GetByAutomationId("ThemeList");
     public Locator UpdateButton => Manager.GetByAutomationId("UpdateButton");
+    public Locator UpdateAllButton => Manager.GetByAutomationId("UpdateAllButton");
     public Locator RemoveButton => Manager.GetByAutomationId("RemoveButton");
     public Locator ApplyButton => Manager.GetByAutomationId("ApplyButton");
     public Locator Status => Manager.GetByAutomationId("StatusText");

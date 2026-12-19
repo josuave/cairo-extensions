@@ -9,6 +9,8 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
 | [Extension Manager](src/CairoDesktop.ExtensionManager) | Install, update and remove extensions from GitHub releases or a .zip/.dll |
 
+Both check GitHub for updates in the background (see [Update checks](#update-checks)).
+
 ## Theme Manager
 
 Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click a theme to preview it on the manager window (drawn with Cairo's theme brushes, with color swatches per theme), then Apply.
@@ -41,6 +43,21 @@ Adds **Extensions...** to the Cairo menu. Same look as the Theme Manager.
 - Manifest: `%LOCALAPPDATA%\Cairo Desktop\ExtensionManager\extensions.json`.
 
 **Security:** extensions run inside Cairo with your full account access. Only install from people you trust.
+
+## Update checks
+
+Two minutes after Cairo starts, and every 12 hours after that, each manager checks GitHub for newer commits (theme repos)
+or releases (extensions). It only checks: nothing is installed until you click **Update** or **Update all**.
+When something is new, the Cairo menu says so (**Themes... (1 update)**, **Extensions... (2 updates)**), the manager
+lists what has updates when it opens, and theme sources are marked *update available*.
+
+Tune or turn it off in `%LOCALAPPDATA%\Cairo Desktop\GitHub\update-checks.json` (read at Cairo startup):
+
+```json
+{ "Enabled": true, "IntervalHours": 12, "FirstCheckDelaySeconds": 120 }
+```
+
+Each check makes one or two GitHub API calls per theme repo and one per extension repo. Without a token GitHub allows 60 an hour.
 
 ### Compared to Omarchy
 

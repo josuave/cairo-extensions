@@ -73,6 +73,41 @@ namespace CairoDesktop.ThemeManager
             return results;
         }
 
+        /// <summary>
+        /// Repos whose branch has moved past the installed commit, keyed by <see cref="InstalledRepo.Key"/>, with the new commit.
+        /// Checks only; a repo that can't be reached is left out.
+        /// </summary>
+        public async Task<Dictionary<string, string>> CheckUpdatesAsync()
+        {
+            var updates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            IReadOnlyList<InstalledRepo> repos = GetRepos();
+            if (repos.Count == 0) return updates;
+            Exception lastError = null;
+            int failed = 0;
+
+            using (var gh = new GitHubClient(_tokens.Load()))
+            {
+                foreach (InstalledRepo repo in repos)
+                {
+                    try
+                    {
+                        string branch = repo.TrackDefault ? await gh.GetDefaultBranchAsync(repo.Owner, repo.Name) : repo.Branch;
+                        string commit = await gh.GetHeadCommitAsync(repo.Owner, repo.Name, branch);
+                        if (!string.Equals(commit, repo.Commit, StringComparison.OrdinalIgnoreCase))
+                            updates[repo.Key] = commit;
+                    }
+                    catch (Exception ex) when (ex is GitHubException || ex is System.Net.Http.HttpRequestException || ex is TaskCanceledException)
+                    {
+                        // Deleted, private without a token, offline: the manager's Update reports it.
+                        lastError = ex;
+                        failed++;
+                    }
+                }
+            }
+            if (failed == repos.Count) throw lastError; // offline: keep what was known before
+            return updates;
+        }
+
         /// <summary>Deletes the repo's theme files. Returns the removed theme names.</summary>
         public List<string> Remove(InstalledRepo repo)
         {
