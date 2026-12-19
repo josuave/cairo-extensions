@@ -1,16 +1,16 @@
 using System.Reflection;
 
-[assembly: AssemblyFixture(typeof(ThemeManager.E2E.CairoThemeFixture))]
+[assembly: AssemblyFixture(typeof(CairoExtensions.E2E.CairoFixture))]
 // One sandbox and one Cairo at a time.
 [assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
 
-namespace ThemeManager.E2E;
+namespace CairoExtensions.E2E;
 
 /// <summary>
 /// One sandbox for the run: Cairo mapped at C:\Cairo, the Theme Manager build at C:\ThemeManager,
 /// and the extension copied into the sandbox user's Cairo Extensions folder.
 /// </summary>
-public sealed class CairoThemeFixture : SandboxFixture
+public sealed class CairoFixture : SandboxFixture
 {
     public const string CairoGuestDir = @"C:\Cairo";
     public const string ExtensionGuestDir = @"C:\ThemeManager";
@@ -23,6 +23,7 @@ public sealed class CairoThemeFixture : SandboxFixture
     public const string ManagerDataDir = DataDir + @"\ThemeManager";
     public const string ExtensionsDir = DataDir + @"\Extensions";
     public const string ExtensionManagerDataDir = DataDir + @"\ExtensionManager";
+    public const string UpdateChecksPath = DataDir + @"\GitHub\update-checks.json";
 
     /// <summary>Opt in with XLTL_E2E=1.</summary>
     public override string? SkipReason => SkipUnlessOptedIn;
@@ -45,7 +46,7 @@ public sealed class CairoThemeFixture : SandboxFixture
             },
         };
         options.MappedFolders.Add(new MappedFolder(HostDir("CAIRO_DIR", "CairoDefaultDir", "CairoDesktop.exe",
-            "Run tests/ThemeManager.E2E/build-cairo.ps1, or set CAIRO_DIR to a folder with CairoDesktop.exe."), CairoGuestDir));
+            "Run tests/CairoExtensions.E2E/build-cairo.ps1, or set CAIRO_DIR to a folder with CairoDesktop.exe."), CairoGuestDir));
         options.MappedFolders.Add(new MappedFolder(HostDir("THEMEMANAGER_DIR", "ExtensionDefaultDir", "CairoDesktop.ThemeManager.dll",
             "Build the tests (which builds the extension), or set THEMEMANAGER_DIR."), ExtensionGuestDir));
         options.MappedFolders.Add(new MappedFolder(HostDir("EXTENSIONMANAGER_DIR", "ExtensionManagerDefaultDir", "CairoDesktop.ExtensionManager.dll",
@@ -58,7 +59,7 @@ public sealed class CairoThemeFixture : SandboxFixture
     private static string HostDir(string envVar, string metadataKey, string requiredFile, string hint)
     {
         var dir = Environment.GetEnvironmentVariable(envVar)
-                  ?? typeof(CairoThemeFixture).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                  ?? typeof(CairoFixture).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                       .Single(a => a.Key == metadataKey).Value!;
         if (!File.Exists(Path.Combine(dir, requiredFile)))
             throw new InvalidOperationException($"No {requiredFile} in '{dir}'. {hint}");

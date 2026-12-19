@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
 
-namespace ThemeManager.E2E;
+namespace CairoExtensions.E2E;
 
-public class ThemeManagerTests(CairoThemeFixture fixture) : ThemeManagerTest(fixture)
+public class ThemeManagerTests(CairoFixture fixture) : CairoTest(fixture)
 {
     private static readonly AssertOptions Download = new() { Timeout = TimeSpan.FromSeconds(90) };
 
@@ -29,8 +29,8 @@ public class ThemeManagerTests(CairoThemeFixture fixture) : ThemeManagerTest(fix
         await Expect(cairo.Status).ToHaveTextAsync(new Regex("5 themes"));
         foreach (var theme in new[] { "Fade", "Flat", "Flat Accent", "MiniMeow", "White" })
             await Expect(cairo.Theme(theme)).ToBeVisibleAsync();
-        Assert.True(await GuestFileExistsAsync($@"{CairoThemeFixture.ThemesDir}\Flat.xaml"));
-        Assert.False(await GuestFileExistsAsync($@"{CairoThemeFixture.ThemesDir}\Cairo.xaml"), "Cairo.xaml is reserved and must be skipped.");
+        Assert.True(await GuestFileExistsAsync($@"{CairoFixture.ThemesDir}\Flat.xaml"));
+        Assert.False(await GuestFileExistsAsync($@"{CairoFixture.ThemesDir}\Cairo.xaml"), "Cairo.xaml is reserved and must be skipped.");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class ThemeManagerTests(CairoThemeFixture fixture) : ThemeManagerTest(fix
         await Expect(cairo.Repo(repo)).ToBeVisibleAsync(Download);
         await Expect(cairo.Status).ToHaveTextAsync(new Regex(@"\b1 theme\b"));
         await Expect(cairo.Theme("Omarchy Aamis")).ToBeVisibleAsync();
-        Assert.True(await GuestFileExistsAsync($@"{CairoThemeFixture.ThemesDir}\Omarchy Aamis.xaml"));
+        Assert.True(await GuestFileExistsAsync($@"{CairoFixture.ThemesDir}\Omarchy Aamis.xaml"));
 
         await cairo.Theme("Omarchy Aamis").SelectAsync();
         await cairo.ApplyButton.ClickAsync();
@@ -72,7 +72,7 @@ public class ThemeManagerTests(CairoThemeFixture fixture) : ThemeManagerTest(fix
 
         await ExpectThemeSettingAsync("Default");
         await Expect(cairo.RepoList.GetByRole(ControlType.ListItem)).ToHaveCountAsync(0);
-        Assert.False(await GuestFileExistsAsync($@"{CairoThemeFixture.ThemesDir}\MiniMeow.xaml"));
+        Assert.False(await GuestFileExistsAsync($@"{CairoFixture.ThemesDir}\MiniMeow.xaml"));
     }
 
     [Fact]
@@ -113,6 +113,38 @@ public class ThemeManagerTests(CairoThemeFixture fixture) : ThemeManagerTest(fix
     }
 
     [Fact]
+    public async Task Background_check_flags_an_outdated_repo_in_the_menu_until_updated()
+    {
+        // Cairo's stock themes as if installed from an older commit, and the first check right at startup.
+        var cairo = await LaunchCairoAsync(async () =>
+        {
+            await WriteGuestFileAsync(CairoFixture.ManagerDataDir + @"\repos.json", $$"""
+                { "Repos": [ {
+                    "Url": "{{StockThemesRepo}}", "Owner": "cairoshell", "Name": "cairoshell",
+                    "Branch": "v0.4.434", "TrackDefault": false, "SubPath": "Cairo Desktop/Cairo Desktop/Themes",
+                    "Commit": "0000000000000000000000000000000000000000", "Files": []
+                } ] }
+                """);
+            await WriteGuestFileAsync(CairoFixture.UpdateChecksPath, """{ "FirstCheckDelaySeconds": 0 }""");
+        });
+
+        await cairo.CairoMenu.ClickAsync();
+        var flagged = cairo.CairoMenu.GetByRole(ControlType.MenuItem, "Themes... (1 update)");
+        await Expect(flagged).ToBeVisibleAsync(Download);
+
+        await flagged.ClickAsync();
+        await Expect(cairo.Manager).ToBeVisibleAsync();
+        await Expect(cairo.Status).ToHaveTextAsync(new Regex($"Updates available for {StockThemesRepo}"));
+
+        await cairo.UpdateAllButton.ClickAsync();
+        await Expect(cairo.Status).ToHaveTextAsync(new Regex("5 themes"), Download);
+
+        await cairo.CairoMenu.ClickAsync();
+        await Expect(cairo.ThemesMenuItem).ToBeVisibleAsync();
+        await Expect(cairo.CairoMenu.GetByRole(ControlType.MenuItem, "Themes... (1 update)")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task Rejects_text_that_is_not_a_GitHub_repo()
     {
         var cairo = await LaunchCairoAsync();
@@ -121,6 +153,6 @@ public class ThemeManagerTests(CairoThemeFixture fixture) : ThemeManagerTest(fix
         await cairo.InstallAsync("not a repo");
 
         await Expect(cairo.Status).ToHaveTextAsync(new Regex("Failed: Enter a GitHub repo"));
-        Assert.False(await GuestFileExistsAsync(CairoThemeFixture.ManagerDataDir + @"\repos.json"));
+        Assert.False(await GuestFileExistsAsync(CairoFixture.ManagerDataDir + @"\repos.json"));
     }
 }
