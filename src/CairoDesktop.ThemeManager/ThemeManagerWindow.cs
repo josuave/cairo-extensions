@@ -189,7 +189,7 @@ namespace CairoDesktop.ThemeManager
             _themes.SelectionChanged += (s, e) => PreviewSelected();
             _themes.MouseDoubleClick += (s, e) => ApplySelected();
 
-            // Stable AutomationIds for UI tests (tests/ThemeManager.E2E).
+            // Stable AutomationIds for UI tests (tests/CairoExtensions.E2E).
             Id(this, "ThemeManagerWindow");
             Id(header, "Header");
             Id(_url, "RepoUrl");

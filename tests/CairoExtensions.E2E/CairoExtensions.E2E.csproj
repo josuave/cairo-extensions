@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
-    <RootNamespace>ThemeManager.E2E</RootNamespace>
+    <RootNamespace>CairoExtensions.E2E</RootNamespace>
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
     <!-- build-cairo.ps1 publishes Cairo under .cairo; keep it out of this project. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);.cairo/**</DefaultItemExcludes>

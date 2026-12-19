@@ -57,7 +57,7 @@ Adds **Extensions...** to the Cairo menu. Same look as the Theme Manager.
 
 ### Tests
 
-UI tests run Cairo in Windows Sandbox with [xltl](https://github.com/josuave/xltl). See [tests/ThemeManager.E2E](tests/ThemeManager.E2E).
+UI tests run Cairo in Windows Sandbox with [xltl](https://github.com/josuave/xltl). See [tests/CairoExtensions.E2E](tests/CairoExtensions.E2E).
 
 ### Build
 

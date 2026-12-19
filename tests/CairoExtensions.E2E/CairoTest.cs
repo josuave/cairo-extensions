@@ -1,7 +1,7 @@
-namespace ThemeManager.E2E;
+namespace CairoExtensions.E2E;
 
 /// <summary>Base class: each test starts Cairo with a clean theme state; SandboxTest kills it afterwards.</summary>
-public abstract class ThemeManagerTest(CairoThemeFixture fixture) : SandboxTest(fixture)
+public abstract class CairoTest(CairoFixture fixture) : SandboxTest(fixture)
 {
     /// <summary>A public repo with Cairo themes: Cairo's own stock themes (Fade, Flat, Flat Accent, MiniMeow, White).</summary>
     protected const string StockThemesUrl = "https://github.com/cairoshell/cairoshell/tree/v0.4.434/Cairo Desktop/Cairo Desktop/Themes";
@@ -11,15 +11,15 @@ public abstract class ThemeManagerTest(CairoThemeFixture fixture) : SandboxTest(
     protected async Task<CairoUi> LaunchCairoAsync()
     {
         await Sandbox.RunAsync("cmd.exe",
-            $@"/c rmdir /s /q ""{CairoThemeFixture.ThemesDir}"" & rmdir /s /q ""{CairoThemeFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoThemeFixture.ExtensionManagerDataDir}"" & del /q ""{CairoThemeFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & exit /b 0");
-        await Sandbox.Files.WriteAllTextAsync(CairoThemeFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
+            $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoFixture.ExtensionManagerDataDir}"" & del /q ""{CairoFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & exit /b 0");
+        await Sandbox.Files.WriteAllTextAsync(CairoFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
         return await StartCairoAsync();
     }
 
     /// <summary>Starts Cairo without resetting anything.</summary>
     protected async Task<CairoUi> StartCairoAsync()
     {
-        var cairo = new CairoUi(await Sandbox.LaunchAsync($@"{CairoThemeFixture.CairoGuestDir}\CairoDesktop.exe"), Sandbox);
+        var cairo = new CairoUi(await Sandbox.LaunchAsync($@"{CairoFixture.CairoGuestDir}\CairoDesktop.exe"), Sandbox);
         var startup = new AssertOptions { Timeout = TimeSpan.FromSeconds(60) };
         await Expect(cairo.MenuBar).ToBeVisibleAsync(startup);
         return cairo;
@@ -42,7 +42,7 @@ public abstract class ThemeManagerTest(CairoThemeFixture fixture) : SandboxTest(
         {
             try
             {
-                var json = await Sandbox.Files.ReadAllTextAsync(CairoThemeFixture.SettingsPath);
+                var json = await Sandbox.Files.ReadAllTextAsync(CairoFixture.SettingsPath);
                 using var doc = System.Text.Json.JsonDocument.Parse(json);
                 last = doc.RootElement.TryGetProperty("Theme", out var t) ? t.GetString() : null;
                 if (last == theme) return;

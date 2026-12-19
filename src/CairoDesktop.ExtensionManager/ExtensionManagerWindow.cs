@@ -141,7 +141,7 @@ namespace CairoDesktop.ExtensionManager
             _base.Child = surface;
             Content = _base;
 
-            // Stable AutomationIds for UI tests (tests/ThemeManager.E2E).
+            // Stable AutomationIds for UI tests (tests/CairoExtensions.E2E).
             Id(this, "ExtensionManagerWindow");
             Id(_input, "ExtensionInput");
             Id(installButton, "InstallButton");

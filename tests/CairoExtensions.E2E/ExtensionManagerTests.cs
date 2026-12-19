@@ -1,13 +1,13 @@
 using System.Text.RegularExpressions;
 
-namespace ThemeManager.E2E;
+namespace CairoExtensions.E2E;
 
-public class ExtensionManagerTests(CairoThemeFixture fixture) : ThemeManagerTest(fixture)
+public class ExtensionManagerTests(CairoFixture fixture) : CairoTest(fixture)
 {
     private const string Sample = "CairoDesktop.SampleExtension";
     private const string SampleMenuItem = "Hello from sample extension";
-    private static readonly string SampleZip = $@"{CairoThemeFixture.PackagesGuestDir}\{Sample}-net6.0-windows.zip";
-    private static readonly string SampleDll = $@"{CairoThemeFixture.ExtensionsDir}\{Sample}.dll";
+    private static readonly string SampleZip = $@"{CairoFixture.PackagesGuestDir}\{Sample}-net6.0-windows.zip";
+    private static readonly string SampleDll = $@"{CairoFixture.ExtensionsDir}\{Sample}.dll";
 
     [Fact]
     public async Task Extensions_menu_opens_manager_listing_installed_extensions()
@@ -50,7 +50,7 @@ public class ExtensionManagerTests(CairoThemeFixture fixture) : ThemeManagerTest
         await cairo.CairoMenu.ClickAsync();
         await Expect(cairo.CairoMenu.GetByRole(ControlType.MenuItem, SampleMenuItem)).ToHaveCountAsync(0);
         await Expect(cairo.CairoMenu.GetByRole(ControlType.MenuItem, "Extensions...")).ToBeVisibleAsync();
-        var leftovers = await Sandbox.RunAsync("cmd.exe", $@"/c dir /b ""{CairoThemeFixture.ExtensionsDir}\*.replaced-*""");
+        var leftovers = await Sandbox.RunAsync("cmd.exe", $@"/c dir /b ""{CairoFixture.ExtensionsDir}\*.replaced-*""");
         Assert.NotEqual(0, leftovers.ExitCode); // nothing left to clean up
     }
 

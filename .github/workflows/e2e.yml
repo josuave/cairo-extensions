@@ -21,7 +21,7 @@ jobs:
     defaults:
       run:
         shell: pwsh
-        working-directory: tests/ThemeManager.E2E
+        working-directory: tests/CairoExtensions.E2E
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,4 +38,4 @@ jobs:
         if: failure()
         with:
           name: e2e-artifacts
-          path: tests/ThemeManager.E2E/bin/Release/*/artifacts/
+          path: tests/CairoExtensions.E2E/bin/Release/*/artifacts/

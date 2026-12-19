@@ -1,4 +1,4 @@
-# Theme Manager E2E tests
+# Cairo extensions E2E tests
 
 UI tests for the Theme Manager and Extension Manager extensions with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
 starts Cairo with the extension installed, and drives it through UI Automation.
