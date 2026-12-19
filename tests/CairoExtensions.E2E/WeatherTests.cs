@@ -1,11 +1,11 @@
 using System.Text.RegularExpressions;
 
-namespace ThemeManager.E2E;
+namespace CairoExtensions.E2E;
 
 /// <summary>Weather extension: needs internet in the sandbox (Open-Meteo).</summary>
-public class WeatherTests(CairoThemeFixture fixture) : ThemeManagerTest(fixture)
+public class WeatherTests(CairoFixture fixture) : CairoTest(fixture)
 {
-    private const string SettingsPath = CairoThemeFixture.WeatherDataDir + @"\settings.json";
+    private const string SettingsPath = CairoFixture.WeatherDataDir + @"\settings.json";
     private static readonly string? ShotsDir = Environment.GetEnvironmentVariable("THEMEMANAGER_SCREENSHOTS");
 
     [Fact]

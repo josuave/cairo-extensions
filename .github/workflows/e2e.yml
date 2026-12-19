@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   sandbox:
@@ -22,7 +21,7 @@ jobs:
     defaults:
       run:
         shell: pwsh
-        working-directory: tests/ThemeManager.E2E
+        working-directory: tests/CairoExtensions.E2E
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,8 +30,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
-      - name: xltl feed credentials
-        run: dotnet nuget update source xltl --configfile nuget.config --username ${{ github.actor }} --password ${{ secrets.GITHUB_TOKEN }} --store-password-in-clear-text
       - name: Build Cairo
         run: ./build-cairo.ps1
       - name: Test
@@ -41,4 +38,4 @@ jobs:
         if: failure()
         with:
           name: e2e-artifacts
-          path: tests/ThemeManager.E2E/bin/Release/*/artifacts/
+          path: tests/CairoExtensions.E2E/bin/Release/*/artifacts/

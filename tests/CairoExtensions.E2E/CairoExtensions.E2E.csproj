@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
-    <RootNamespace>ThemeManager.E2E</RootNamespace>
+    <RootNamespace>CairoExtensions.E2E</RootNamespace>
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
     <!-- build-cairo.ps1 publishes Cairo under .cairo; keep it out of this project. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);.cairo/**</DefaultItemExcludes>
@@ -20,10 +20,10 @@
     <SampleProject>$(MSBuildThisFileDirectory)..\SampleExtension\CairoDesktop.SampleExtension.csproj</SampleProject>
   </PropertyGroup>
 
-  <!-- Default: packages from the private josuave GitHub Packages feed (see nuget.config).
+  <!-- Default: the Xltl.Xunit package from nuget.org.
        Or build against an xltl checkout: -p:XltlSource=C:\src\xltl -->
   <ItemGroup Condition="'$(XltlSource)' == ''">
-    <PackageReference Include="Xltl.Xunit" Version="0.1.*-*" />
+    <PackageReference Include="Xltl.Xunit" Version="0.1.0-alpha.4" />
   </ItemGroup>
   <ItemGroup Condition="'$(XltlSource)' != ''">
     <ProjectReference Include="$(XltlSource)\src\Xltl.Xunit\Xltl.Xunit.csproj" />

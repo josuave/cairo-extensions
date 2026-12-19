@@ -1,9 +1,9 @@
-namespace ThemeManager.E2E;
+namespace CairoExtensions.E2E;
 
 /// <summary>
 /// Not a check: saves screenshots of the manager for docs/review when THEMEMANAGER_SCREENSHOTS names a folder.
 /// </summary>
-public class Screenshots(CairoThemeFixture fixture) : ThemeManagerTest(fixture)
+public class Screenshots(CairoFixture fixture) : CairoTest(fixture)
 {
     private static readonly string? OutDir = Environment.GetEnvironmentVariable("THEMEMANAGER_SCREENSHOTS");
 

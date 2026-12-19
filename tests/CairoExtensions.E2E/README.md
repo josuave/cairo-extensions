@@ -1,4 +1,4 @@
-# Theme Manager E2E tests
+# Cairo extensions E2E tests
 
 UI tests for the Theme Manager and Extension Manager extensions with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
 starts Cairo with the extension installed, and drives it through UI Automation.
@@ -10,6 +10,7 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Apply_sets_the_theme_and_Remove_falls_back_to_Default` | Apply writes `Theme` to settings.json; Remove deletes files and resets to Default |
 | `Selecting_a_theme_previews_it_on_the_window_without_applying` | Selecting a theme redraws the window in its colors; settings untouched until Apply |
 | `Update_reports_up_to_date_for_a_pinned_tag` | Update compares commits |
+| `Background_check_flags_an_outdated_repo_in_the_menu_until_updated` | Startup check marks **Themes... (1 update)** and lists the repo in the manager; Update all clears the menu label |
 | `Rejects_text_that_is_not_a_GitHub_repo` | Bad input fails cleanly, nothing written |
 | `Extensions_menu_opens_manager_listing_installed_extensions` | **Extensions...** opens the Extension Manager; both managers listed |
 | `Installed_extension_loads_after_restart_and_unloads_after_remove` | Install the sample extension from a zip, restart: its menu item appears; remove, restart: gone, no leftovers |
@@ -23,17 +24,14 @@ Needs the [xltl requirements](https://github.com/josuave/xltl#requirements): Win
 an unlocked desktop. The sandbox needs internet (it downloads from GitHub).
 
 ```powershell
-# once: credentials for the private xltl feed (token with read:packages)
-dotnet nuget update source xltl --configfile nuget.config --username <github-user> --password <token> --store-password-in-clear-text
-
 ./build-cairo.ps1            # publishes Cairo v0.4.434 (the submodule) self-contained (net6) to .cairo/publish
 $env:XLTL_E2E = '1'
 dotnet test
-# one class: dotnet test --filter-class ThemeManager.E2E.WeatherTests
+# one class: dotnet test --filter-class CairoExtensions.E2E.WeatherTests
 ```
 
 Building the tests also builds the extension (`net6.0-windows`, matching the self-contained Cairo) and maps it into the sandbox.
 Override with `CAIRO_DIR` / `THEMEMANAGER_DIR`. Without `XLTL_E2E=1` every test is skipped.
 
-Against an xltl checkout (current main) instead of the package feed: `dotnet test -p:XltlSource=C:\src\xltl`.
+Against an xltl checkout (current main) instead of the [nuget.org package](https://www.nuget.org/packages/Xltl.Xunit): `dotnet test -p:XltlSource=C:\src\xltl`.
 Failure screenshots and traces land in `bin/<config>/net11.0-windows/artifacts/<sandbox id>/`.
