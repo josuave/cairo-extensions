@@ -21,9 +21,6 @@ Needs the [xltl requirements](https://github.com/josuave/xltl#requirements): Win
 an unlocked desktop. The sandbox needs internet (it downloads from GitHub).
 
 ```powershell
-# once: credentials for the private xltl feed (token with read:packages)
-dotnet nuget update source xltl --configfile nuget.config --username <github-user> --password <token> --store-password-in-clear-text
-
 ./build-cairo.ps1            # publishes Cairo v0.4.434 (the submodule) self-contained (net6) to .cairo/publish
 $env:XLTL_E2E = '1'
 dotnet test
@@ -32,5 +29,5 @@ dotnet test
 Building the tests also builds the extension (`net6.0-windows`, matching the self-contained Cairo) and maps it into the sandbox.
 Override with `CAIRO_DIR` / `THEMEMANAGER_DIR`. Without `XLTL_E2E=1` every test is skipped.
 
-Against an xltl checkout (current main) instead of the package feed: `dotnet test -p:XltlSource=C:\src\xltl`.
+Against an xltl checkout (current main) instead of the [nuget.org package](https://www.nuget.org/packages/Xltl.Xunit): `dotnet test -p:XltlSource=C:\src\xltl`.
 Failure screenshots and traces land in `bin/<config>/net11.0-windows/artifacts/<sandbox id>/`.
