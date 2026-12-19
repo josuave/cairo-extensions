@@ -8,8 +8,9 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
 | [Extension Manager](src/CairoDesktop.ExtensionManager) | Install, update and remove extensions from GitHub releases or a .zip/.dll |
+| [MCP Server](src/CairoDesktop.Mcp) (proof of concept) | Lets Claude and other MCP clients on your PC read and control Cairo |
 
-Both check GitHub for updates in the background (see [Update checks](#update-checks)).
+The two managers check GitHub for updates in the background (see [Update checks](#update-checks)).
 
 ## Theme Manager
 
@@ -43,6 +44,26 @@ Adds **Extensions...** to the Cairo menu. Same look as the Theme Manager.
 - Manifest: `%LOCALAPPDATA%\Cairo Desktop\ExtensionManager\extensions.json`.
 
 **Security:** extensions run inside Cairo with your full account access. Only install from people you trust.
+
+## MCP Server (proof of concept)
+
+Adds **MCP Server...** to the Cairo menu. It runs a [Model Context Protocol](https://modelcontextprotocol.io) server inside Cairo so Claude (or any MCP client on the same PC) can use Cairo.
+
+- **Off by default.** Click **Turn on** in the window. It listens on `http://localhost:47811/mcp` (Streamable HTTP, JSON responses).
+- **Connect Claude Code:** click *Copy Claude Code command* and run it (`claude mcp add --transport http cairo http://localhost:47811/mcp --header "Authorization: Bearer <token>"`).
+- **Connect Claude Desktop:** click *Copy Claude Desktop config* and merge it into `claude_desktop_config.json`. It uses [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), so Node.js is needed.
+
+| Tool | Does |
+|---|---|
+| `get_cairo_info` | Version, runtime, current theme, loaded extensions |
+| `list_commands` | Every Cairo command (built-in and from extensions) with parameters |
+| `invoke_command` | Runs a command, e.g. `OpenCairoSettings`, `ToggleSearch`, `OpenLocation {"Path": "C:\\"}` |
+| `list_themes` / `set_theme` | Installed themes; switch theme live |
+| `get_settings` / `set_setting` | Read Cairo's settings; change bool, number, text and option settings |
+
+**Controls:** each tool has a checkbox; unchecked tools are hidden from clients and refused. `invoke_command` refuses a block list, by default `ExitCairo, Restart, ShutDown, LogOff, Sleep, Hibernate, Lock, DeleteFile`. The window also shows recent calls.
+
+**Security (POC level):** bound to `localhost` only; every request needs the bearer token (random, stored with DPAPI in `%LOCALAPPDATA%\Cairo Desktop\Mcp\token.bin`; *New token* rotates it); requests with a browser `Origin` other than localhost are refused; bodies over 1 MB are refused. Any program running as you that can read the token can drive Cairo, so treat it like a password. Settings: `%LOCALAPPDATA%\Cairo Desktop\Mcp\settings.json`.
 
 ## Update checks
 

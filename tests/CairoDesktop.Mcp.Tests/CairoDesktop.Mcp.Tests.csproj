@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Cross-platform tests for the MCP protocol and HTTP transport. The WPF/Cairo parts are covered by the E2E suite. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>CairoDesktop.Mcp.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\CairoDesktop.Mcp\McpProtocol.cs" Link="Linked\McpProtocol.cs" />
+    <Compile Include="..\..\src\CairoDesktop.Mcp\McpTool.cs" Link="Linked\McpTool.cs" />
+    <Compile Include="..\..\src\CairoDesktop.Mcp\McpHttpServer.cs" Link="Linked\McpHttpServer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+</Project>
