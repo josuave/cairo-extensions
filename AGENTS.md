@@ -6,8 +6,8 @@ Guidance for coding agents (and humans) working in this repo. Extensions for [Ca
 
 This repo is public. In commits, PR titles/bodies and comments:
 
-- Never link private AI-tool resources: no claude.ai session or project URLs, no "Requested by ... project thread" lines, no `Claude-Session:` commit trailers.
-- AI disclosure ("Generated with Claude Code") and `Co-Authored-By:` trailers are fine.
+- Don't link anything reviewers can't open: AI tool sessions or chats (whatever tool you use), private trackers, internal docs, "requested in thread X" lines, session-URL commit trailers. A link only you can follow means nothing to a reviewer. Put the context they need in the PR itself.
+- Saying a change was AI-assisted (e.g. "Generated with <tool>") and `Co-Authored-By:` trailers are fine.
 - No secrets, tokens or personal emails. Secret scanning and push protection are on.
 
 `main` is protected: every change goes through a PR, and the `build` check must pass. No force-push or direct push to `main`.
