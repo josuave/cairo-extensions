@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   sandbox:
@@ -31,8 +30,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
-      - name: xltl feed credentials
-        run: dotnet nuget update source xltl --configfile nuget.config --username ${{ github.actor }} --password ${{ secrets.GITHUB_TOKEN }} --store-password-in-clear-text
       - name: Build Cairo
         run: ./build-cairo.ps1
       - name: Test
