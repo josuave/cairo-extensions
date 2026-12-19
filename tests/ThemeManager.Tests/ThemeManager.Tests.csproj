@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plain net10.0 so it runs anywhere: covers reading and converting Omarchy palettes, no WPF or Cairo. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\CairoDesktop.ThemeManager\OmarchyPalette.cs" Link="OmarchyPalette.cs" />
+    <Compile Include="..\..\src\CairoDesktop.ThemeManager\OmarchyConverter.cs" Link="OmarchyConverter.cs" />
+    <EmbeddedResource Include="..\..\src\CairoDesktop.ThemeManager\Templates\*.tpl" Link="Templates\%(Filename)%(Extension)" />
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+</Project>

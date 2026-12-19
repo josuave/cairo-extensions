@@ -157,7 +157,7 @@ namespace CairoDesktop.ThemeManager
                     ExtractThemes(zip, target.SubPath, repo, manifest, result);
 
                     if (repo.Files.Count == 0)
-                        throw new InvalidOperationException("No Cairo themes (.xaml ResourceDictionary files) or Omarchy themes (colors.toml) found in that repo"
+                        throw new InvalidOperationException("No Cairo themes (.xaml ResourceDictionary files) or Omarchy themes (colors.toml, alacritty.toml, kitty.conf or ghostty.conf) found in that repo"
                             + (target.SubPath != null ? $" under '{target.SubPath}'." : ".")
                             + (result.Skipped.Count > 0 ? "\n  " + string.Join("\n  ", result.Skipped) : ""));
 
@@ -190,7 +190,8 @@ namespace CairoDesktop.ThemeManager
         {
             string prefix = string.IsNullOrEmpty(subPath) ? null : subPath.Replace('\\', '/').Trim('/') + "/";
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var palettes = new SortedDictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase); // dir -> palette file
+            // dir -> its Omarchy palette files, accent hints and light.mode (file name -> text)
+            var omarchy = new SortedDictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
 
             using (ZipArchive archive = ZipFile.OpenRead(zipPath))
             {
@@ -202,12 +203,16 @@ namespace CairoDesktop.ThemeManager
                     if (prefix != null && !relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
                     string fileName = Path.GetFileName(relative);
 
-                    if (OmarchyConverter.IsPaletteFile(fileName))
+                    if (OmarchyPalette.IsSource(fileName) || OmarchyPalette.IsAccentHint(fileName) ||
+                        fileName.Equals(OmarchyPalette.LightModeFile, StringComparison.OrdinalIgnoreCase))
                     {
-                        // Omarchy theme folder: prefer colors.toml over the older alacritty.toml.
+                        // Possibly an Omarchy theme folder; OmarchyPalette picks the best palette file once all are read.
                         string dir = relative.Substring(0, relative.Length - fileName.Length);
-                        if (!palettes.TryGetValue(dir, out ZipArchiveEntry have) || fileName.Equals(OmarchyConverter.ColorsFile, StringComparison.OrdinalIgnoreCase))
-                            palettes[dir] = entry;
+                        if (!omarchy.TryGetValue(dir, out Dictionary<string, string> files))
+                            omarchy[dir] = files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        if (entry.Length <= 1024 * 1024)
+                            using (var r = new StreamReader(entry.Open()))
+                                files[fileName] = r.ReadToEnd();
                         continue;
                     }
 
@@ -224,22 +229,21 @@ namespace CairoDesktop.ThemeManager
                     AddTheme(relative, fileName, bytes, repo, manifest, result, seen, quietIfNotTheme: true);
                 }
 
-                foreach (KeyValuePair<string, ZipArchiveEntry> p in palettes)
+                foreach (KeyValuePair<string, Dictionary<string, string>> p in omarchy)
                 {
+                    Dictionary<string, string> palette = OmarchyPalette.Load(p.Value, out string paletteFile);
+                    if (palette == null) continue; // only accent hints, no palette: not a theme
+
                     string dir = p.Key.TrimEnd('/');
                     string folder = dir.Length == 0 ? repo.Name : dir.Substring(dir.LastIndexOf('/') + 1);
                     string theme = OmarchyConverter.ThemeName(folder);
-                    string relative = p.Value.FullName.Substring(p.Value.FullName.IndexOf('/') + 1);
-
-                    string text;
-                    using (var r = new StreamReader(p.Value.Open()))
-                        text = r.ReadToEnd();
+                    string relative = p.Key + paletteFile;
                     string source = $"the Omarchy theme {repo.Owner}/{repo.Name}" + (dir.Length > 0 ? "/" + dir : "");
-                    string xaml = OmarchyConverter.Convert(OmarchyConverter.Parse(p.Value.Name, text), theme, source, out string problem);
+                    string xaml = OmarchyConverter.Convert(palette, theme, source, out string problem);
                     if (xaml == null)
                     {
-                        // An alacritty.toml without a palette is usually terminal config, not a theme.
-                        if (!p.Value.Name.Equals(OmarchyConverter.AlacrittyFile, StringComparison.OrdinalIgnoreCase))
+                        // A terminal config without a palette is usually just terminal config, not a theme.
+                        if (paletteFile.Equals(OmarchyPalette.ColorsFile, StringComparison.OrdinalIgnoreCase))
                             result.Skipped.Add($"{relative}: {problem}");
                         continue;
                     }

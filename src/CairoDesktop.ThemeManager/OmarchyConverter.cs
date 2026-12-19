@@ -11,24 +11,14 @@ using System.Text.RegularExpressions;
 namespace CairoDesktop.ThemeManager
 {
     /// <summary>
-    /// Turns an Omarchy theme (colors.toml, or the older alacritty.toml) into a Cairo theme.
-    /// The terminal palette is reduced to ten roles (background, darker background, surface,
+    /// Turns an Omarchy theme palette (read and resolved by <see cref="OmarchyPalette"/>) into a Cairo theme.
+    /// The palette is reduced to ten roles (background, darker background, surface,
     /// border, text, muted text, accent, attention, red, green) and poured into the same
     /// templates the bundled "Omarchy *" themes were made from (Nord for dark, Catppuccin Latte for light).
     /// </summary>
     internal static class OmarchyConverter
     {
-        public const string ColorsFile = "colors.toml";
-        public const string AlacrittyFile = "alacritty.toml";
-
-        private static readonly Regex KeyValue = new Regex(@"^\s*([A-Za-z0-9_]+)\s*=\s*[""']?(?:#|0x)([0-9A-Fa-f]{6})[""']?", RegexOptions.Compiled);
-        private static readonly Regex Section = new Regex(@"^\s*\[\s*([^\]]+?)\s*\]", RegexOptions.Compiled);
         private static readonly Regex Placeholder = new Regex(@"\{(bg|bgd|s1|brd|fg|mut|acc|sec|red|grn|name|source)\}", RegexOptions.Compiled);
-        private static readonly string[] AnsiNames = { "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white" };
-
-        public static bool IsPaletteFile(string fileName) =>
-            string.Equals(fileName, ColorsFile, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(fileName, AlacrittyFile, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>"omarchy-tokyo-night-theme" -> "Omarchy Tokyo Night".</summary>
         public static string ThemeName(string folderOrRepo)
@@ -43,48 +33,24 @@ namespace CairoDesktop.ThemeManager
             return "Omarchy " + (name.Length > 0 ? name : "Theme");
         }
 
-        /// <summary>Reads a palette file into the colors.toml key set (background, foreground, accent, color0..15).</summary>
-        public static Dictionary<string, string> Parse(string fileName, string text)
-        {
-            bool alacritty = string.Equals(fileName, AlacrittyFile, StringComparison.OrdinalIgnoreCase);
-            var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            string section = "";
-            foreach (string raw in text.Split('\n'))
-            {
-                string line = raw.Trim();
-                if (line.Length == 0 || line[0] == '#') continue;
-                Match s = Section.Match(line);
-                if (s.Success) { section = s.Groups[1].Value.ToLowerInvariant(); continue; }
-                Match kv = KeyValue.Match(line);
-                if (!kv.Success) continue;
-                string key = kv.Groups[1].Value.ToLowerInvariant(), hex = kv.Groups[2].Value.ToUpperInvariant();
-
-                if (!alacritty)
-                {
-                    if (section.Length == 0 && !d.ContainsKey(key)) d[key] = hex;
-                    continue;
-                }
-                if (section == "colors.primary" && (key == "background" || key == "foreground")) d[key] = hex;
-                int i = Array.IndexOf(AnsiNames, key);
-                if (i >= 0 && section == "colors.normal") d["color" + i] = hex;
-                if (i >= 0 && section == "colors.bright") d["color" + (i + 8)] = hex;
-            }
-            return d;
-        }
-
-        /// <summary>Builds the XAML, or returns null with a reason when the palette is incomplete.</summary>
-        public static string Convert(Dictionary<string, string> p, string themeName, string source, out string problem)
+        /// <summary>
+        /// Builds the XAML from a palette <see cref="OmarchyPalette.Resolve"/> filled in,
+        /// or returns null with a reason when the palette is incomplete.
+        /// </summary>
+        public static string Convert(IDictionary<string, string> p, string themeName, string source, out string problem)
         {
             problem = null;
-            string[] needed = { "background", "foreground", "color1", "color2" };
-            string missing = string.Join(", ", needed.Where(k => !p.ContainsKey(k)));
+            string Hex(string key) => p.TryGetValue(key, out string v) && OmarchyPalette.IsHex(v) ? v : null;
+
+            string[] needed = { "background", "foreground", "red", "green" };
+            string missing = string.Join(", ", needed.Where(k => Hex(k) == null));
             if (missing.Length > 0) { problem = "palette is missing " + missing; return null; }
 
-            Rgb bg = Rgb.Parse(p["background"]), fg = Rgb.Parse(p["foreground"]);
-            Rgb red = Rgb.Parse(p["color1"]), green = Rgb.Parse(p["color2"]);
-            Rgb yellow = p.TryGetValue("color3", out string y) ? Rgb.Parse(y) : red;
-            Rgb accent = Rgb.Parse(p.TryGetValue("accent", out string a) ? a : p.TryGetValue("color4", out string b) ? b : p["color2"]);
-            bool dark = bg.Luminance < 0.5;
+            Rgb bg = Rgb.Parse(Hex("background")), fg = Rgb.Parse(Hex("foreground"));
+            Rgb red = Rgb.Parse(Hex("red")), green = Rgb.Parse(Hex("green"));
+            Rgb yellow = Rgb.Parse(Hex("yellow") ?? Hex("red"));
+            Rgb accent = Rgb.Parse(Hex("accent") ?? Hex("blue") ?? Hex("green"));
+            bool dark = !(p.TryGetValue("mode", out string mode) && mode == "light");
 
             var roles = new Dictionary<string, string>
             {
@@ -134,7 +100,6 @@ namespace CairoDesktop.ThemeManager
             };
 
             public Rgb Mix(Rgb o, double t) => new Rgb { R = R + (o.R - R) * t, G = G + (o.G - G) * t, B = B + (o.B - B) * t };
-            public double Luminance => (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255;
             public string Hex => C(R) + C(G) + C(B);
             private static string C(double v) => ((int)Math.Round(Math.Max(0, Math.Min(255, v)), MidpointRounding.AwayFromZero)).ToString("X2");
         }
