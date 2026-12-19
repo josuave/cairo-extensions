@@ -26,6 +26,9 @@ jobs:
           dotnet build src/CairoDesktop.ThemeManager -c Release
           dotnet build src/CairoDesktop.ExtensionManager -c Release
 
+      - name: Test
+        run: dotnet test tests/ThemeManager.Tests -c Release
+
       - name: Upload net6.0-windows (default x64 Cairo)
         uses: actions/upload-artifact@v4
         with:
