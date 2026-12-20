@@ -7,6 +7,8 @@ using CairoDesktop.ManagerCommon;
 
 namespace CairoDesktop.Mcp
 {
+    internal enum ToolMode { Off, Ask, Allow }
+
     /// <summary>%LOCALAPPDATA%\Cairo Desktop\Mcp\settings.json. The server is off until the user turns it on.</summary>
     internal sealed class McpSettings
     {
@@ -15,8 +17,27 @@ namespace CairoDesktop.Mcp
         public bool Enabled { get; set; }
         public int Port { get; set; } = DefaultPort;
 
-        /// <summary>Tools the user switched off. Everything else is on.</summary>
-        public List<string> DisabledTools { get; set; } = new List<string>();
+        /// <summary>Per-tool mode: Off, Ask or Allow. Tools not listed use <see cref="DefaultMode"/>.</summary>
+        public Dictionary<string, ToolMode> ToolModes { get; set; } = new Dictionary<string, ToolMode>();
+
+        /// <summary>Pre-0.2 setting; read once and moved into <see cref="ToolModes"/>.</summary>
+        public List<string> DisabledTools { get; set; }
+
+        /// <summary>Let set_setting change settings in <see cref="SensitiveSettings"/> too.</summary>
+        public bool AllowAllSettings { get; set; }
+
+        /// <summary>How long an Ask popup waits before it counts as Deny.</summary>
+        public int ConfirmTimeoutSeconds { get; set; } = 60;
+
+        /// <summary>Settings that can run programs, point Cairo at other files, or hide the way back to this window.</summary>
+        public static readonly string[] SensitiveSettings =
+        {
+            "FileManager", "DesktopDirectory", "CairoBackgroundImagePath", "CairoBackgroundVideoPath",
+            "EnableMenuBar", "EnableWinKey", "ForceSoftwareRendering", "LogSeverity", "Language",
+        };
+
+        public bool IsSettingAllowed(string name) =>
+            AllowAllSettings || !Array.Exists(SensitiveSettings, n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Cairo command identifiers invoke_command refuses. Defaults to commands that end the session,
         /// exit the shell or delete files.</summary>
@@ -27,7 +48,16 @@ namespace CairoDesktop.Mcp
             "ExitCairo", "Restart", "ShutDown", "LogOff", "Sleep", "Hibernate", "Lock", "DeleteFile",
         };
 
-        public bool IsToolEnabled(string name) => !DisabledTools.Contains(name);
+        /// <summary>Tools that only read default to Allow; tools that change things default to Ask.</summary>
+        public static ToolMode DefaultMode(McpTool tool) => tool.ReadOnly ? ToolMode.Allow : ToolMode.Ask;
+
+        public ToolMode GetMode(McpTool tool) => ToolModes.TryGetValue(tool.Name, out var m) ? m : DefaultMode(tool);
+
+        public void SetMode(McpTool tool, ToolMode mode)
+        {
+            if (mode == DefaultMode(tool)) ToolModes.Remove(tool.Name);
+            else ToolModes[tool.Name] = mode;
+        }
 
         public bool IsCommandBlocked(string identifier) =>
             BlockedCommands.Exists(c => string.Equals(c, identifier, StringComparison.OrdinalIgnoreCase));
@@ -37,15 +67,28 @@ namespace CairoDesktop.Mcp
         public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cairo Desktop", "Mcp");
         private static string SettingsPath => Path.Combine(Folder, "settings.json");
 
+        private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+        };
+
         public static McpSettings Load()
         {
             try
             {
                 if (File.Exists(SettingsPath))
                 {
-                    var s = JsonSerializer.Deserialize<McpSettings>(File.ReadAllText(SettingsPath)) ?? new McpSettings();
+                    var s = JsonSerializer.Deserialize<McpSettings>(File.ReadAllText(SettingsPath), JsonOptions) ?? new McpSettings();
                     if (s.Port < 1024 || s.Port > 65535) s.Port = DefaultPort;
-                    s.DisabledTools ??= new List<string>();
+                    s.ToolModes ??= new Dictionary<string, ToolMode>();
+                    if (s.DisabledTools != null)
+                    {
+                        foreach (var name in s.DisabledTools) s.ToolModes[name] = ToolMode.Off;
+                        s.DisabledTools = null;
+                    }
+                    if (s.ConfirmTimeoutSeconds < 5) s.ConfirmTimeoutSeconds = 60;
                     s.BlockedCommands ??= new List<string>(DefaultBlockedCommands);
                     return s;
                 }
@@ -57,7 +100,7 @@ namespace CairoDesktop.Mcp
         public void Save()
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(this, JsonOptions));
         }
 
         /// <summary>The bearer token clients must send. Created on first use, stored with DPAPI.</summary>

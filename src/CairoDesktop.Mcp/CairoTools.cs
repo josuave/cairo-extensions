@@ -1,5 +1,7 @@
+using CairoDesktop.AppGrabber;
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common;
+using ManagedShell.WindowsTasks;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,12 +11,31 @@ using System.Text.Json.Nodes;
 
 namespace CairoDesktop.Mcp
 {
-    /// <summary>The proof-of-concept tool set: info, commands, themes, settings. Every call runs on Cairo's UI thread.</summary>
-    internal static class CairoTools
+    internal sealed class CairoToolContext
     {
-        public static List<McpTool> Create(ICairoApplication app, ICommandService commands, IThemeService themes, Settings settings,
-            Func<McpSettings> mcpSettings, Func<Func<object>, object> onUiThread)
+        public ICairoApplication App;
+        public ICommandService Commands;
+        public IThemeService Themes;
+        public Settings Settings;
+        public IAppGrabber AppGrabber;
+        /// <summary>Null when Cairo's taskbar (and so its window tracking) is off.</summary>
+        public Func<ManagedShell.WindowsTasks.Tasks> Tasks;
+        public Func<McpSettings> Config;
+        public Func<Func<object>, object> OnUiThread;
+    }
+
+    /// <summary>The tool set: info, commands, themes, settings, windows, apps. Every call runs on Cairo's UI thread.</summary>
+    internal static partial class CairoTools
+    {
+        public static List<McpTool> Create(CairoToolContext ctx)
         {
+            var app = ctx.App;
+            var commands = ctx.Commands;
+            var themes = ctx.Themes;
+            var settings = ctx.Settings;
+            var mcpSettings = ctx.Config;
+            var onUiThread = ctx.OnUiThread;
+
             McpTool Tool(string name, string title, string description, JsonObject schema, bool readOnly, bool destructive, Func<JsonElement, object> handler) =>
                 new McpTool(name, title, description, schema, readOnly, destructive, args => onUiThread(() => handler(args)));
 
@@ -111,7 +132,7 @@ namespace CairoDesktop.Mcp
                                 name = p.Name,
                                 type = TypeName(p.PropertyType),
                                 value = Describe(p.GetValue(settings)),
-                                writable = IsSettable(p),
+                                writable = IsSettable(p) && mcpSettings().IsSettingAllowed(p.Name),
                                 options = p.PropertyType.IsEnum ? Enum.GetNames(p.PropertyType) : null,
                             }).ToList();
                     }),
@@ -130,6 +151,8 @@ namespace CairoDesktop.Mcp
                                    ?? throw new McpToolException($"No setting '{name}'. Call get_settings to see them.");
                         if (!IsSettable(prop))
                             throw new McpToolException($"'{prop.Name}' ({TypeName(prop.PropertyType)}) can't be set through MCP.");
+                        if (!mcpSettings().IsSettingAllowed(prop.Name))
+                            throw new McpToolException($"'{prop.Name}' is protected. The user can allow it with \"Allow all settings\" in Cairo's MCP Server window.");
                         if (!args.TryGetProperty("value", out var raw))
                             throw new McpToolException("Missing required argument 'value'.");
 
@@ -137,8 +160,13 @@ namespace CairoDesktop.Mcp
                         prop.SetValue(settings, Convert(raw, prop.PropertyType, prop.Name));
                         return new { name = prop.Name, oldValue = Describe(old), newValue = Describe(prop.GetValue(settings)) };
                     }),
-            };
+            }
+            .Concat(WindowTools(ctx, Tool))
+            .Concat(AppTools(ctx, Tool))
+            .ToList();
         }
+
+        internal delegate McpTool ToolFactory(string name, string title, string description, JsonObject schema, bool readOnly, bool destructive, Func<JsonElement, object> handler);
 
         private static bool SafeIsAvailable(ICairoCommandInfo c)
         {

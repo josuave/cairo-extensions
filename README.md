@@ -8,7 +8,7 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
 | [Extension Manager](src/CairoDesktop.ExtensionManager) | Install, update and remove extensions from GitHub releases or a .zip/.dll |
-| [MCP Server](src/CairoDesktop.Mcp) (proof of concept) | Lets Claude and other MCP clients on your PC read and control Cairo |
+| [MCP Server](src/CairoDesktop.Mcp) (preview) | Lets Claude and other MCP clients on your PC read and control Cairo |
 
 The two managers check GitHub for updates in the background (see [Update checks](#update-checks)).
 
@@ -45,25 +45,39 @@ Adds **Extensions...** to the Cairo menu. Same look as the Theme Manager.
 
 **Security:** extensions run inside Cairo with your full account access. Only install from people you trust.
 
-## MCP Server (proof of concept)
+## MCP Server (preview)
 
 Adds **MCP Server...** to the Cairo menu. It runs a [Model Context Protocol](https://modelcontextprotocol.io) server inside Cairo so Claude (or any MCP client on the same PC) can use Cairo.
 
-- **Off by default.** Click **Turn on** in the window. It listens on `http://localhost:47811/mcp` (Streamable HTTP, JSON responses).
-- **Connect Claude Code:** click *Copy Claude Code command* and run it (`claude mcp add --transport http cairo http://localhost:47811/mcp --header "Authorization: Bearer <token>"`).
-- **Connect Claude Desktop:** click *Copy Claude Desktop config* and merge it into `claude_desktop_config.json`. It uses [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), so Node.js is needed.
+- **Off by default.** Click **Turn on** in the window. It listens on `http://localhost:47811/mcp` (Streamable HTTP, JSON responses). Change the port in the window if 47811 is taken.
+- **Claude Code:** click *Copy Claude Code command* and run it (`claude mcp add --transport http cairo http://localhost:47811/mcp --header "Authorization: Bearer <token>"`).
+- **Claude Desktop:** click *Copy Claude Desktop config* and merge it into `claude_desktop_config.json`, then fully quit and reopen Claude Desktop. It bridges through [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), so Node.js is needed. Keep the header as `Authorization:${CAIRO_MCP_TOKEN}` with `Bearer <token>` in the env var: npx on Windows splits arguments at spaces.
 
-| Tool | Does |
-|---|---|
-| `get_cairo_info` | Version, runtime, current theme, loaded extensions |
-| `list_commands` | Every Cairo command (built-in and from extensions) with parameters |
-| `invoke_command` | Runs a command, e.g. `OpenCairoSettings`, `ToggleSearch`, `OpenLocation {"Path": "C:\\"}` |
-| `list_themes` / `set_theme` | Installed themes; switch theme live |
-| `get_settings` / `set_setting` | Read Cairo's settings; change bool, number, text and option settings |
+| Tool | Does | Default |
+|---|---|---|
+| `get_cairo_info` | Version, runtime, current theme, loaded extensions | Allow |
+| `list_commands` | Every Cairo command (built-in and from extensions) with parameters | Allow |
+| `invoke_command` | Runs a command, e.g. `OpenCairoSettings`, `ToggleSearch`, `OpenLocation {"Path": "C:\\"}` | Ask |
+| `list_themes` / `set_theme` | Installed themes; switch theme live | Allow / Ask |
+| `get_settings` / `set_setting` | Read Cairo's settings; change bool, number, text and option settings | Allow / Ask |
+| `list_windows` / `focus_window` / `minimize_window` | Windows on Cairo's taskbar | Allow / Ask / Ask |
+| `list_apps` / `launch_app` | Apps in Cairo's Programs menu; start one by name | Allow / Ask |
 
-**Controls:** each tool has a checkbox; unchecked tools are hidden from clients and refused. `invoke_command` refuses a block list, by default `ExitCairo, Restart, ShutDown, LogOff, Sleep, Hibernate, Lock, DeleteFile`. The window also shows recent calls.
+### Controls
 
-**Security (POC level):** bound to `localhost` only; every request needs the bearer token (random, stored with DPAPI in `%LOCALAPPDATA%\Cairo Desktop\Mcp\token.bin`; *New token* rotates it); requests with a browser `Origin` other than localhost are refused; bodies over 1 MB are refused. Any program running as you that can read the token can drive Cairo, so treat it like a password. Settings: `%LOCALAPPDATA%\Cairo Desktop\Mcp\settings.json`.
+- **Off / Ask / Allow per tool.** *Off* hides the tool from clients. *Ask* shows a popup in Cairo with the exact arguments before each call (Deny is the default button and it auto-denies after 60 s; *Always allow this tool* switches it to Allow). Tools that only read default to Allow, tools that change things default to Ask.
+- **Blocked commands:** `invoke_command` refuses `ExitCairo, Restart, ShutDown, LogOff, Sleep, Hibernate, Lock, DeleteFile` by default. Edit the list in the window.
+- **Protected settings:** `set_setting` can't change `FileManager`, `DesktopDirectory`, background image/video paths, `EnableMenuBar`, `EnableWinKey`, `ForceSoftwareRendering`, `LogSeverity` or `Language` unless you tick *Allow all settings*. (`FileManager` is a program Cairo runs; hiding the menu bar would hide this window.)
+- `launch_app` only starts apps already in Cairo's Programs menu, never an arbitrary path.
+
+### Security model
+
+- Listens on `localhost` only. Every request needs the bearer token: 32 random bytes, stored with DPAPI in `%LOCALAPPDATA%\Cairo Desktop\Mcp\token.bin`. *New token* rotates it.
+- Requests with a browser `Origin` other than localhost are refused (DNS-rebinding protection). Bodies over 1 MB are refused.
+- Every tool call is written to `%LOCALAPPDATA%\Cairo Desktop\Mcp\audit.log` (arguments and result, rolled at 1 MB); server start/stop and refused requests go to Cairo's log. The token is never logged.
+- **What it doesn't protect against:** any program running as you can read the token (Claude Desktop's config holds it in plain text) and then drive Cairo within the tools you allow. An AI client can also be steered by text it reads (a web page, a file) into calling tools, which is what *Ask* is for. Keep write tools on Ask unless you trust everything the client reads.
+
+Settings live in `%LOCALAPPDATA%\Cairo Desktop\Mcp\settings.json`.
 
 ## Update checks
 

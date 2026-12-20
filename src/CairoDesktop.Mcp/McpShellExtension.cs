@@ -1,8 +1,13 @@
+using CairoDesktop.AppGrabber;
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common;
+using CairoDesktop.Infrastructure.Services;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using System.Text.Json;
+using System.Threading;
 
 namespace CairoDesktop.Mcp
 {
@@ -13,6 +18,9 @@ namespace CairoDesktop.Mcp
         private readonly ICommandService _commands;
         private readonly IThemeService _themes;
         private readonly Settings _settings;
+        private readonly IAppGrabber _appGrabber;
+        private readonly ShellManagerService _shellManager;
+        private readonly SemaphoreSlim _confirmGate = new SemaphoreSlim(1, 1);
         private McpMenuItem _menuItem;
 
         internal McpSettings Config { get; private set; }
@@ -23,25 +31,51 @@ namespace CairoDesktop.Mcp
         internal readonly List<string> Activity = new List<string>();
         internal event Action StateChanged;
 
-        public McpShellExtension(ICairoApplication app, ICommandService commands, IThemeService themes, Settings settings)
+        public McpShellExtension(ICairoApplication app, ICommandService commands, IThemeService themes, Settings settings,
+            IAppGrabber appGrabber, ShellManagerService shellManager)
         {
             _app = app;
             _commands = commands;
             _themes = themes;
             _settings = settings;
+            _appGrabber = appGrabber;
+            _shellManager = shellManager;
+        }
+
+        internal static string Version
+        {
+            get
+            {
+                string v = typeof(McpShellExtension).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
+                int plus = v.IndexOf('+'); // drop the build's commit hash
+                return plus > 0 ? v.Substring(0, plus) : v;
+            }
         }
 
         public void Start()
         {
             Config = McpSettings.Load();
             Token = McpSettings.LoadOrCreateToken();
-            Tools = CairoTools.Create(_app, _commands, _themes, _settings, () => Config, OnUiThread);
+            Tools = CairoTools.Create(new CairoToolContext
+            {
+                App = _app,
+                Commands = _commands,
+                Themes = _themes,
+                Settings = _settings,
+                AppGrabber = _appGrabber,
+                Tasks = () => _shellManager?.ShellManager?.Tasks,
+                Config = () => Config,
+                OnUiThread = OnUiThread,
+            });
 
-            string version = typeof(McpShellExtension).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.1.0";
-            var protocol = new McpProtocol(() => Tools, name => Config.IsToolEnabled(name), version);
-            protocol.ToolCalled += (name, ok) => AddActivity($"{name} {(ok ? "ok" : "failed")}");
+            var protocol = new McpProtocol(() => Tools, IsToolEnabled, Version, Approve);
+            protocol.ToolCalled += (name, args, ok, result) =>
+            {
+                McpLog.Audit(name, args, ok, result);
+                AddActivity($"{name} {(ok ? "ok" : "failed: " + McpLog.Clip(result))}", log: false);
+            };
             Server = new McpHttpServer(protocol, () => Token);
-            Server.Log += AddActivity;
+            Server.Log += msg => AddActivity(msg);
 
             if (Config.Enabled) StartServer();
 
@@ -51,6 +85,7 @@ namespace CairoDesktop.Mcp
 
         public void Stop()
         {
+            if (Server?.IsRunning == true) McpLog.Info("Server stopped (Cairo exiting)");
             Server?.Dispose();
             if (_menuItem == null) return;
             _app.CairoMenu.Remove(_menuItem);
@@ -58,12 +93,61 @@ namespace CairoDesktop.Mcp
             _menuItem = null;
         }
 
+        private bool IsToolEnabled(string name)
+        {
+            var tool = Tools.FirstOrDefault(t => t.Name == name);
+            return tool != null && Config.GetMode(tool) != ToolMode.Off;
+        }
+
+        /// <summary>Tools set to Ask show a popup, one at a time. Runs on an HTTP worker thread and blocks it.</summary>
+        private bool Approve(McpTool tool, JsonElement args)
+        {
+            if (Config.GetMode(tool) == ToolMode.Allow) return true;
+            if (Config.GetMode(tool) == ToolMode.Off) return false;
+
+            string argsText;
+            try { argsText = JsonSerializer.Serialize(args, McpProtocol.JsonOptions); }
+            catch { argsText = args.GetRawText(); }
+
+            _confirmGate.Wait();
+            try
+            {
+                return (bool)OnUiThread(() =>
+                {
+                    var dialog = new ConfirmWindow(tool, argsText, Config.ConfirmTimeoutSeconds);
+                    dialog.ShowDialog();
+                    if (dialog.Approved && dialog.AlwaysAllow)
+                    {
+                        Config.SetMode(tool, ToolMode.Allow);
+                        SaveConfig();
+                    }
+                    AddActivity($"{tool.Name}: user {(dialog.Approved ? "allowed" : "denied")}");
+                    return dialog.Approved;
+                });
+            }
+            finally { _confirmGate.Release(); }
+        }
+
         internal void SetEnabled(bool enabled)
         {
             Config.Enabled = enabled;
             Config.Save();
             if (enabled) StartServer();
-            else { Server.Stop(); LastError = null; }
+            else
+            {
+                Server.Stop();
+                LastError = null;
+                AddActivity("Server turned off");
+            }
+            StateChanged?.Invoke();
+        }
+
+        internal void SetPort(int port)
+        {
+            if (port == Config.Port) return;
+            Config.Port = port;
+            Config.Save();
+            if (Config.Enabled) StartServer();
             StateChanged?.Invoke();
         }
 
@@ -76,7 +160,7 @@ namespace CairoDesktop.Mcp
         internal void RegenerateToken()
         {
             Token = McpSettings.NewToken();
-            AddActivity("New token created; old one no longer works");
+            AddActivity("New token created; the old one no longer works");
         }
 
         private void StartServer()
@@ -85,17 +169,20 @@ namespace CairoDesktop.Mcp
             {
                 Server.Start(Config.Port);
                 LastError = null;
-                AddActivity("Listening on " + Server.Url);
+                AddActivity($"Server listening on {Server.Url} (version {Version})");
             }
             catch (Exception ex)
             {
-                LastError = $"Couldn't listen on port {Config.Port}: {ex.Message}";
-                AddActivity(LastError);
+                LastError = $"Couldn't listen on port {Config.Port}: {ex.Message}. " +
+                            "Another program may be using it; pick another port below.";
+                McpLog.Warning(LastError);
+                AddActivity(LastError, log: false);
             }
         }
 
-        private void AddActivity(string line)
+        private void AddActivity(string line, bool log = true)
         {
+            if (log) McpLog.Info(line);
             lock (Activity)
             {
                 Activity.Add($"{DateTime.Now:HH:mm:ss}  {line}");

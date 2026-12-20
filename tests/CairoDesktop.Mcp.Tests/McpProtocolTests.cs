@@ -8,6 +8,9 @@ namespace CairoDesktop.Mcp.Tests
     public class McpProtocolTests
     {
         private readonly HashSet<string> _disabled = new HashSet<string>();
+        private bool _approveAnswer = true;
+        private readonly List<string> _asked = new List<string>();
+        private readonly List<(string tool, string args, bool ok, string text)> _calls = new List<(string, string, bool, string)>();
         private readonly McpProtocol _protocol;
 
         public McpProtocolTests()
@@ -19,7 +22,9 @@ namespace CairoDesktop.Mcp.Tests
                 new McpTool("fail", "Fail", "Always fails.", null, false, false, _ => throw new McpToolException("nope")),
                 new McpTool("crash", "Crash", "Throws.", null, false, true, _ => throw new System.InvalidOperationException("boom")),
             };
-            _protocol = new McpProtocol(() => tools, n => !_disabled.Contains(n), "1.2.3");
+            _protocol = new McpProtocol(() => tools, n => !_disabled.Contains(n), "1.2.3",
+                (tool, args) => { _asked.Add(tool.Name); return _approveAnswer; });
+            _protocol.ToolCalled += (t, a, ok, text) => _calls.Add((t, a, ok, text));
         }
 
         private JsonElement Call(string json) => JsonDocument.Parse(_protocol.Handle(json)).RootElement;
@@ -101,6 +106,30 @@ namespace CairoDesktop.Mcp.Tests
             Assert.Equal(-32600, Call("[]").GetProperty("error").GetProperty("code").GetInt32());
             Assert.Equal(-32601, Call("{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"nope\"}").GetProperty("error").GetProperty("code").GetInt32());
             Assert.Equal(-32602, Call("{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{}}").GetProperty("error").GetProperty("code").GetInt32());
+        }
+    
+
+        [Fact]
+        public void ToolsCall_AsksForApproval_AndReportsDecline()
+        {
+            _approveAnswer = false;
+            var result = Call("{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"hi\"}}}").GetProperty("result");
+            Assert.Equal(new[] { "echo" }, _asked);
+            Assert.True(result.GetProperty("isError").GetBoolean());
+            Assert.Contains("declined", result.GetProperty("content")[0].GetProperty("text").GetString());
+        }
+
+        [Fact]
+        public void ToolCalled_ReportsArgumentsAndOutcome()
+        {
+            Call("{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"hi\"}}}");
+            Call("{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"fail\"}}");
+            Assert.Equal(2, _calls.Count);
+            Assert.Equal("echo", _calls[0].tool);
+            Assert.Contains("\"text\":\"hi\"", _calls[0].args);
+            Assert.True(_calls[0].ok);
+            Assert.False(_calls[1].ok);
+            Assert.Equal("nope", _calls[1].text);
         }
     }
 }

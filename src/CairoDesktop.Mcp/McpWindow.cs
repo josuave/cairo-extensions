@@ -18,6 +18,8 @@ namespace CairoDesktop.Mcp
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         private readonly StackPanel _toolList = new StackPanel();
         private readonly TextBox _blocked = new TextBox { AcceptsReturn = false };
+        private readonly TextBox _port = new TextBox { Width = 90 };
+        private readonly System.Collections.Generic.Dictionary<string, ComboBox> _modeBoxes = new System.Collections.Generic.Dictionary<string, ComboBox>();
         private readonly TextBox _log = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.NoWrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 110, FontFamily = new FontFamily("Consolas") };
 
         public McpWindow(McpShellExtension ext)
@@ -74,12 +76,54 @@ namespace CairoDesktop.Mcp
                 _ext.RegenerateToken();
                 Refresh();
             };
-            foreach (var b in new[] { copyCode, copyDesktop, newToken }) { b.Margin = new Thickness(0, 0, 8, 6); connect.Children.Add(b); }
+            var openLogs = Plain("Open log folder");
+            openLogs.Click += (s, e) =>
+            {
+                try
+                {
+                    System.IO.Directory.CreateDirectory(McpSettings.Folder);
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(McpSettings.Folder) { UseShellExecute = true });
+                }
+                catch (Exception ex) { _status.Text = "Couldn't open folder: " + ex.Message; }
+            };
+            foreach (var b in new[] { copyCode, copyDesktop, newToken, openLogs }) { b.Margin = new Thickness(0, 0, 8, 6); connect.Children.Add(b); }
             body.Children.Add(connect);
 
+            var portRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
+            portRow.Children.Add(new TextBlock { Text = "Port", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            _port.Style = (Style)Resources["TmTextBox"];
+            _port.Text = _ext.Config.Port.ToString();
+            AutomationProperties.SetAutomationId(_port, "McpPort");
+            var applyPort = Plain("Apply");
+            applyPort.Margin = new Thickness(8, 0, 0, 0);
+            applyPort.Click += (s, e) =>
+            {
+                if (int.TryParse(_port.Text.Trim(), out int port) && port >= 1024 && port <= 65535) _ext.SetPort(port);
+                else _status.Text = "Port must be a number from 1024 to 65535.";
+            };
+            portRow.Children.Add(_port);
+            portRow.Children.Add(applyPort);
+            body.Children.Add(portRow);
+
             body.Children.Add(new TextBlock { Text = "TOOLS", Style = (Style)Resources["TmSectionLabel"] });
-            body.Children.Add(new TextBlock { Text = "Claude can only see and use the tools that are checked.", Opacity = 0.7, Margin = new Thickness(0, 0, 0, 6) });
+            body.Children.Add(new TextBlock
+            {
+                Text = "Off: hidden from clients.  Ask: a popup asks you before each call.  Allow: runs without asking.",
+                Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6),
+            });
             body.Children.Add(_toolList);
+
+            var allowAll = new CheckBox
+            {
+                Content = "Allow all settings (lets set_setting change " + string.Join(", ", McpSettings.SensitiveSettings) + ")",
+                IsChecked = _ext.Config.AllowAllSettings,
+                Margin = new Thickness(0, 10, 0, 0),
+            };
+            ((CheckBox)allowAll).SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
+            AutomationProperties.SetAutomationId(allowAll, "McpAllowAllSettings");
+            allowAll.Checked += (s, e) => { _ext.Config.AllowAllSettings = true; _ext.SaveConfig(); };
+            allowAll.Unchecked += (s, e) => { _ext.Config.AllowAllSettings = false; _ext.SaveConfig(); };
+            body.Children.Add(allowAll);
 
             body.Children.Add(new TextBlock { Text = "BLOCKED COMMANDS", Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(0, 14, 0, 0) });
             body.Children.Add(new TextBlock { Text = "invoke_command refuses these command identifiers (comma separated).", Opacity = 0.7, Margin = new Thickness(0, 0, 0, 6) });
@@ -122,28 +166,33 @@ namespace CairoDesktop.Mcp
         {
             foreach (var tool in _ext.Tools)
             {
-                var box = new CheckBox
+                var mode = new ComboBox { Width = 90, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 12, 0) };
+                foreach (ToolMode m in Enum.GetValues(typeof(ToolMode))) mode.Items.Add(m);
+                mode.SelectedItem = _ext.Config.GetMode(tool);
+                AutomationProperties.SetAutomationId(mode, "Tool_" + tool.Name);
+                var t = tool;
+                mode.SelectionChanged += (s, e) =>
                 {
-                    IsChecked = _ext.Config.IsToolEnabled(tool.Name),
-                    Margin = new Thickness(0, 3, 0, 3),
-                    Content = new TextBlock
-                    {
-                        Inlines =
-                        {
-                            new Run(tool.Title) { FontWeight = FontWeights.SemiBold },
-                            new Run(tool.ReadOnly ? "   reads only" : "   makes changes") { Foreground = tool.ReadOnly ? Brushes.Gray : Brushes.DarkOrange },
-                            new LineBreak(),
-                            new Run(tool.Description) { FontSize = 12 },
-                        },
-                        TextWrapping = TextWrapping.Wrap,
-                    },
+                    if (mode.SelectedItem is ToolMode m) { _ext.Config.SetMode(t, m); _ext.SaveConfig(); }
                 };
-                box.SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
-                AutomationProperties.SetAutomationId(box, "Tool_" + tool.Name);
-                string name = tool.Name;
-                box.Checked += (s, e) => { _ext.Config.DisabledTools.Remove(name); _ext.SaveConfig(); };
-                box.Unchecked += (s, e) => { if (!_ext.Config.DisabledTools.Contains(name)) _ext.Config.DisabledTools.Add(name); _ext.SaveConfig(); };
-                _toolList.Children.Add(box);
+                _modeBoxes[tool.Name] = mode;
+
+                var text = new TextBlock
+                {
+                    Inlines =
+                    {
+                        new Run(tool.Title) { FontWeight = FontWeights.SemiBold },
+                        new Run(tool.ReadOnly ? "   reads only" : "   makes changes") { Foreground = tool.ReadOnly ? Brushes.Gray : Brushes.DarkOrange },
+                        new LineBreak(),
+                        new Run(tool.Description) { FontSize = 12 },
+                    },
+                    TextWrapping = TextWrapping.Wrap,
+                };
+                var row = new DockPanel { Margin = new Thickness(0, 3, 0, 5) };
+                DockPanel.SetDock(mode, Dock.Left);
+                row.Children.Add(mode);
+                row.Children.Add(text);
+                _toolList.Children.Add(row);
             }
         }
 
@@ -155,16 +204,20 @@ namespace CairoDesktop.Mcp
             _subtitle.Text = running ? "Running at " + _ext.Server.Url : on ? "Not running" : "Off";
             _status.Text = _ext.LastError
                 ?? (running
-                    ? "Only programs on this PC that have the token can connect. Copy a command below to connect Claude."
+                    ? "Only programs on this PC that have the token can connect. Copy a command below to connect Claude. Every call is logged to audit.log."
                     : "Turn the server on to let Claude (or any MCP client) on this PC use Cairo through the tools checked below.");
+            foreach (var tool in _ext.Tools)
+                if (_modeBoxes.TryGetValue(tool.Name, out var box) && !Equals(box.SelectedItem, _ext.Config.GetMode(tool)))
+                    box.SelectedItem = _ext.Config.GetMode(tool);
             lock (_ext.Activity) _log.Text = string.Join(Environment.NewLine, _ext.Activity);
             _log.ScrollToEnd();
         }
 
         private string DesktopConfig() =>
             "{\n  \"mcpServers\": {\n    \"cairo\": {\n      \"command\": \"npx\",\n" +
-            $"      \"args\": [\"-y\", \"mcp-remote\", \"{_ext.Server.Url}\", \"--header\", \"Authorization: Bearer ${{CAIRO_MCP_TOKEN}}\"],\n" +
-            $"      \"env\": {{ \"CAIRO_MCP_TOKEN\": \"{_ext.Token}\" }}\n    }}\n  }}\n}}";
+            // No space inside the args entry: npx on Windows splits arguments at spaces, so "Bearer " lives in the env var.
+            $"      \"args\": [\"-y\", \"mcp-remote\", \"{_ext.Server.Url}\", \"--header\", \"Authorization:${{CAIRO_MCP_TOKEN}}\"],\n" +
+            $"      \"env\": {{ \"CAIRO_MCP_TOKEN\": \"Bearer {_ext.Token}\" }}\n    }}\n  }}\n}}";
 
         private void Copy(string text, string message)
         {

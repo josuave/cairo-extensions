@@ -8,7 +8,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>CairoDesktop.Mcp</RootNamespace>
     <AssemblyName>CairoDesktop.Mcp</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <!-- Cairo ships every dependency we use; only our own DLL goes in the Extensions folder. -->
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <CairoSource Condition="'$(CairoSource)' == ''">$(MSBuildThisFileDirectory)..\..\external\cairoshell\Cairo Desktop\</CairoSource>
@@ -17,6 +17,8 @@
   <ItemGroup>
     <ProjectReference Include="$(CairoSource)CairoDesktop.Application\CairoDesktop.Application.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
     <ProjectReference Include="$(CairoSource)CairoDesktop.Common\CairoDesktop.Common.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
+    <ProjectReference Include="$(CairoSource)CairoDesktop.Infrastructure\CairoDesktop.Infrastructure.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
+    <ProjectReference Include="$(CairoSource)CairoDesktop.AppGrabber\CairoDesktop.AppGrabber.csproj" Private="false" AdditionalProperties="GenerateAssemblyVersionInfo=false;AssemblyVersion=0.0.0.0;FileVersion=0.0.0.0" />
   </ItemGroup>
 
   <ItemGroup>

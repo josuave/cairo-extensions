@@ -12,6 +12,8 @@
     <Compile Include="..\..\src\CairoDesktop.Mcp\McpProtocol.cs" Link="Linked\McpProtocol.cs" />
     <Compile Include="..\..\src\CairoDesktop.Mcp\McpTool.cs" Link="Linked\McpTool.cs" />
     <Compile Include="..\..\src\CairoDesktop.Mcp\McpHttpServer.cs" Link="Linked\McpHttpServer.cs" />
+    <Compile Include="..\..\src\CairoDesktop.Mcp\McpSettings.cs" Link="Linked\McpSettings.cs" />
+    <Compile Include="..\..\src\Shared\TokenStore.cs" Link="Linked\TokenStore.cs" />
   </ItemGroup>
 
   <ItemGroup>

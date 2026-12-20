@@ -16,19 +16,23 @@ namespace CairoDesktop.Mcp
 
         private readonly Func<IEnumerable<McpTool>> _tools;
         private readonly Func<string, bool> _isEnabled;
+        private readonly Func<McpTool, JsonElement, bool> _approve;
         private readonly string _serverVersion;
 
         /// <param name="tools">All tools the server knows.</param>
         /// <param name="isEnabled">Whether the user turned a tool on. Disabled tools are hidden and refused.</param>
-        public McpProtocol(Func<IEnumerable<McpTool>> tools, Func<string, bool> isEnabled, string serverVersion)
+        /// <param name="approve">Asked before each call (may block while the user decides). Null approves everything.</param>
+        public McpProtocol(Func<IEnumerable<McpTool>> tools, Func<string, bool> isEnabled, string serverVersion,
+            Func<McpTool, JsonElement, bool> approve = null)
         {
             _tools = tools;
             _isEnabled = isEnabled;
+            _approve = approve;
             _serverVersion = serverVersion;
         }
 
-        /// <summary>Called after every tools/call, for the activity log.</summary>
-        public event Action<string, bool> ToolCalled;
+        /// <summary>Called after every tools/call with (tool, arguments JSON, succeeded, result or error text), for logging.</summary>
+        public event Action<string, string, bool, string> ToolCalled;
 
         public string Handle(string requestJson)
         {
@@ -122,22 +126,22 @@ namespace CairoDesktop.Mcp
 
             JsonElement args = prms.TryGetProperty("arguments", out var a) ? a : EmptyArgs;
 
+            string argsJson = args.ValueKind == JsonValueKind.Undefined ? "{}" : args.GetRawText();
+            string text;
+            bool ok = false;
             try
             {
+                if (_approve != null && !_approve(tool, args))
+                    throw new McpToolException("The user declined this action in Cairo.");
                 object value = tool.Handler(args);
-                ToolCalled?.Invoke(name, true);
-                return ToolResult(value is string s ? s : JsonSerializer.Serialize(value, JsonOptions), false);
+                text = value is string s ? s : JsonSerializer.Serialize(value, JsonOptions);
+                ok = true;
             }
-            catch (McpToolException ex)
-            {
-                ToolCalled?.Invoke(name, false);
-                return ToolResult(ex.Message, true);
-            }
-            catch (Exception ex)
-            {
-                ToolCalled?.Invoke(name, false);
-                return ToolResult($"{ex.GetType().Name}: {ex.Message}", true);
-            }
+            catch (McpToolException ex) { text = ex.Message; }
+            catch (Exception ex) { text = $"{ex.GetType().Name}: {ex.Message}"; }
+
+            try { ToolCalled?.Invoke(name, argsJson, ok, text); } catch { /* logging must not break the call */ }
+            return ToolResult(text, !ok);
         }
 
         private static JsonObject ToolResult(string text, bool isError) => new JsonObject
