@@ -11,6 +11,9 @@
     <Version>0.2.0</Version>
     <!-- Cairo ships every dependency we use; only our own DLL goes in the Extensions folder. -->
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- AppGrabber/Infrastructure reach Interop with other global properties than our direct refs; building
+         the references one at a time stops two builds writing Interop's obj folder at once (CS2012 on CI). -->
+    <BuildInParallel>false</BuildInParallel>
     <CairoSource Condition="'$(CairoSource)' == ''">$(MSBuildThisFileDirectory)..\..\external\cairoshell\Cairo Desktop\</CairoSource>
   </PropertyGroup>
 
