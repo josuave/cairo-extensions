@@ -27,6 +27,10 @@ namespace CairoDesktop.Mcp
         public bool ReadOnly { get; }
         public bool Destructive { get; }
         public Func<JsonElement, object> Handler { get; }
+
+        /// <summary>Optional plain-language summary of a call for the confirm popup, e.g. the window's title
+        /// instead of its handle. Runs on Cairo's UI thread.</summary>
+        public Func<JsonElement, string> Describe { get; set; }
     }
 
     /// <summary>A tool failure reported back to the model as a tool result with isError=true.</summary>

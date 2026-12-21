@@ -114,7 +114,9 @@ namespace CairoDesktop.Mcp
             {
                 return (bool)OnUiThread(() =>
                 {
-                    var dialog = new ConfirmWindow(tool, argsText, Config.ConfirmTimeoutSeconds);
+                    string summary = null;
+                    try { summary = tool.Describe?.Invoke(args); } catch { }
+                    var dialog = new ConfirmWindow(tool, summary, argsText, Config.ConfirmTimeoutSeconds);
                     dialog.ShowDialog();
                     if (dialog.Approved && dialog.AlwaysAllow)
                     {

@@ -42,7 +42,18 @@ namespace CairoDesktop.Mcp
                     state = w.State.ToString(),
                 }).ToList());
 
-            yield return Tool("focus_window", "Switch to a window",
+            string DescribeWindow(JsonElement args)
+            {
+                try
+                {
+                    var w = Find(args);
+                    string program = SafeGet(() => System.IO.Path.GetFileName(w.WinFileName));
+                    return string.IsNullOrEmpty(program) ? $"Window: {w.Title}" : $"Window: {w.Title}  ({program})";
+                }
+                catch (McpToolException ex) { return ex.Message; }
+            }
+
+            var focus = Tool("focus_window", "Switch to a window",
                 "Brings an open window to the front (restoring it if minimized).",
                 handleSchema, false, false,
                 args =>
@@ -51,8 +62,10 @@ namespace CairoDesktop.Mcp
                     w.BringToFront();
                     return new { handle = w.Handle.ToInt64().ToString(), title = w.Title };
                 });
+            focus.Describe = DescribeWindow;
+            yield return focus;
 
-            yield return Tool("minimize_window", "Minimize a window",
+            var minimize = Tool("minimize_window", "Minimize a window",
                 "Minimizes an open window.",
                 handleSchema, false, false,
                 args =>
@@ -61,6 +74,8 @@ namespace CairoDesktop.Mcp
                     ShowWindowAsync(w.Handle, SW_MINIMIZE);
                     return new { handle = w.Handle.ToInt64().ToString(), title = w.Title };
                 });
+            minimize.Describe = DescribeWindow;
+            yield return minimize;
         }
 
         private static IEnumerable<McpTool> AppTools(CairoToolContext ctx, ToolFactory Tool)

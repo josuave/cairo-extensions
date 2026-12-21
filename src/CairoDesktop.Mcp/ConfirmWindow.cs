@@ -20,7 +20,7 @@ namespace CairoDesktop.Mcp
         public bool Approved { get; private set; }
         public bool AlwaysAllow => _always.IsChecked == true;
 
-        public ConfirmWindow(McpTool tool, string argumentsText, int timeoutSeconds)
+        public ConfirmWindow(McpTool tool, string summary, string argumentsText, int timeoutSeconds)
         {
             Title = "Cairo MCP: allow action?";
             Width = 460;
@@ -39,6 +39,8 @@ namespace CairoDesktop.Mcp
             panel.Children.Add(new TextBlock { Text = "An MCP client wants to:", Opacity = 0.75 });
             panel.Children.Add(new TextBlock { Text = tool.Title, FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 8) });
             panel.Children.Add(new TextBlock { Text = tool.Description, TextWrapping = TextWrapping.Wrap, Opacity = 0.8, Margin = new Thickness(0, 0, 0, 8) });
+            if (!string.IsNullOrWhiteSpace(summary))
+                panel.Children.Add(new TextBlock { Text = summary, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
             if (!string.IsNullOrWhiteSpace(argumentsText) && argumentsText.Trim() != "{}")
             {
                 panel.Children.Add(new TextBox
@@ -59,10 +61,11 @@ namespace CairoDesktop.Mcp
             AutomationProperties.SetAutomationId(_always, "ConfirmAlways");
             panel.Children.Add(_always);
 
-            var allow = new Button { Content = "Allow", Style = (Style)Resources["TmAccentButton"], Margin = new Thickness(0, 0, 8, 0) };
+            var allow = new Button { Content = "Allow", Style = (Style)Resources["TmButton"], Margin = new Thickness(0, 0, 8, 0) };
             AutomationProperties.SetAutomationId(allow, "ConfirmAllow");
             allow.Click += (s, e) => { Approved = true; Close(); };
-            _deny = new Button { Style = (Style)Resources["TmButton"], IsCancel = true, IsDefault = true };
+            // Deny is the safe choice, so it's the prominent button as well as the Enter/Esc default.
+            _deny = new Button { Style = (Style)Resources["TmAccentButton"], IsCancel = true, IsDefault = true };
             AutomationProperties.SetAutomationId(_deny, "ConfirmDeny");
             _deny.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
