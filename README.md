@@ -52,8 +52,11 @@ Adds **Extensions...** to the Cairo menu. Same look as the Theme Manager.
 Puts the current conditions in the menu bar (line icon + temperature). Click it for a forecast card: conditions, feels like, high/low, humidity, wind, rain chance, the next 12 hours, 7 days with temperature range bars, and sunrise/sunset. Everything is drawn with the current Cairo theme's brushes.
 
 - Based on Cairo's [Weather sample](https://github.com/cairoshell/CairoExtensionSamples/tree/master/WeatherNet6), rebuilt on [Open-Meteo](https://open-meteo.com): **no API key or account**, and no Windows location permission. Pick your place in **Weather settings...** (search by city name).
-- Units: Automatic (from your Windows region), °F/mph, or °C/km/h. Optional: show the condition text next to the temperature.
-- Refreshes every 15 minutes. If the network drops it keeps the last forecast (dimmed) and retries sooner.
+- Extra details in the card: UV index, US air quality index (AQI), pressure and visibility.
+- **Saved places**: every place you pick is remembered (up to 8). Switch between them from the dropdown or the settings window.
+- Units: Automatic (from your Windows region), °F/mph, or °C/km/h.
+- Menu bar: temperature, conditions + temperature, feels like, or high/low. Or **Cycle** through the stats you pick (temperature, feels like, high/low, humidity, wind, rain chance, UV, air quality) every 3–20 seconds. It holds still while you hover or the dropdown is open.
+- Refreshes every 5, 10, 15 (default), 30 or 60 minutes. If the network drops it keeps the last forecast (dimmed) and retries sooner.
 - Settings: `%LOCALAPPDATA%\Cairo Desktop\Weather\settings.json`. One shared fetch feeds every menu bar on multi-monitor setups.
 - Install with the Extension Manager: `josuave/cairo-extensions` (pick *CairoDesktop.Weather*), or copy `CairoDesktop.Weather.dll` to the Extensions folder and restart Cairo.
 - Icons from [Lucide](https://lucide.dev) (ISC). Weather data by Open-Meteo.com (CC BY 4.0).

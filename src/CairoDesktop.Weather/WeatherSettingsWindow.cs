@@ -2,6 +2,7 @@ using CairoDesktop.ManagerCommon;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -21,7 +22,11 @@ namespace CairoDesktop.Weather
         private readonly TextBlock _subtitle = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Dictionary<UnitMode, Button> _unitButtons = new Dictionary<UnitMode, Button>();
-        private readonly CheckBox _showConditions = new CheckBox { Content = "Show conditions next to the temperature" };
+        private readonly Dictionary<BarMode, Button> _barButtons = new Dictionary<BarMode, Button>();
+        private readonly Dictionary<int, Button> _speedButtons = new Dictionary<int, Button>();
+        private readonly Dictionary<int, Button> _refreshButtons = new Dictionary<int, Button>();
+        private readonly StackPanel _cyclePanel = new StackPanel();
+        private readonly WrapPanel _places = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         private readonly Button _searchButton;
 
         public WeatherSettingsWindow(WeatherService service)
@@ -30,9 +35,9 @@ namespace CairoDesktop.Weather
 
             Title = "Cairo Weather";
             Width = 560;
-            Height = 560;
+            Height = 780;
             MinWidth = 460;
-            MinHeight = 440;
+            MinHeight = 620;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Resources = ManagerStyles.Create();
             FontSize = 13;
@@ -69,7 +74,7 @@ namespace CairoDesktop.Weather
             footer.SetResourceReference(Border.BorderBrushProperty, "MenuSeparator");
             DockPanel.SetDock(footer, Dock.Bottom);
 
-            // ---- options (units + menu bar) ----
+            // ---- options (units, menu bar, refresh) ----
             var options = new StackPanel { Margin = new Thickness(22, 4, 22, 8) };
             options.Children.Add(new TextBlock { Text = "UNITS", Style = (Style)Resources["TmSectionLabel"] });
             var units = new WrapPanel();
@@ -82,12 +87,56 @@ namespace CairoDesktop.Weather
                 units.Children.Add(button);
             }
             options.Children.Add(units);
-            options.Children.Add(new TextBlock { Text = "MENU BAR", Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(2, 16, 0, 8) });
-            _showConditions.SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
-            _showConditions.IsChecked = _service.Settings.ShowConditions;
-            _showConditions.Checked += (s, e) => SetShowConditions(true);
-            _showConditions.Unchecked += (s, e) => SetShowConditions(false);
-            options.Children.Add(_showConditions);
+
+            options.Children.Add(Label("MENU BAR"));
+            var bar = new WrapPanel();
+            foreach (var (mode, label) in new[] { (BarMode.Temperature, "Temperature"), (BarMode.Conditions, "Conditions"), (BarMode.FeelsLike, "Feels like"), (BarMode.HighLow, "High / low"), (BarMode.Cycle, "Cycle") })
+            {
+                var button = new Button { Content = label, Margin = new Thickness(0, 0, 6, 6) };
+                button.Click += (s, e) => SetBar(mode);
+                AutomationProperties.SetAutomationId(button, "Bar" + mode);
+                _barButtons[mode] = button;
+                bar.Children.Add(button);
+            }
+            options.Children.Add(bar);
+
+            // Shown only for Cycle: what to rotate through, and how fast.
+            var stats = new WrapPanel { Margin = new Thickness(2, 4, 0, 4) };
+            foreach (BarStat stat in (BarStat[])Enum.GetValues(typeof(BarStat)))
+            {
+                if (stat == BarStat.Conditions) continue; // the temperature stat already has the icon
+                var check = new CheckBox { Content = BarText.Label(stat), Margin = new Thickness(0, 0, 14, 6), IsChecked = _service.Settings.CycleStats.Contains(stat) };
+                check.SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
+                BarStat st = stat;
+                check.Checked += (s, e) => SetCycleStat(st, true);
+                check.Unchecked += (s, e) => SetCycleStat(st, false);
+                AutomationProperties.SetAutomationId(check, "Cycle" + stat);
+                stats.Children.Add(check);
+            }
+            var speed = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+            speed.Children.Add(new TextBlock { Text = "Every", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0), Opacity = 0.8 });
+            foreach (int sec in new[] { 3, 6, 10, 20 })
+            {
+                var button = new Button { Content = sec + " s" };
+                button.Click += (s, e) => SetCycleSeconds(sec);
+                _speedButtons[sec] = button;
+                speed.Children.Add(button);
+            }
+            _cyclePanel.Children.Add(stats);
+            _cyclePanel.Children.Add(speed);
+            options.Children.Add(_cyclePanel);
+
+            options.Children.Add(Label("REFRESH"));
+            var refresh = new WrapPanel();
+            foreach (int min in WeatherSettings.RefreshChoices)
+            {
+                var button = new Button { Content = min < 60 ? min + " min" : "1 hour" };
+                button.Click += (s, e) => SetRefresh(min);
+                AutomationProperties.SetAutomationId(button, "Refresh" + min);
+                _refreshButtons[min] = button;
+                refresh.Children.Add(button);
+            }
+            options.Children.Add(refresh);
             DockPanel.SetDock(options, Dock.Bottom);
 
             // ---- location search ----
@@ -120,7 +169,9 @@ namespace CairoDesktop.Weather
             DockPanel.SetDock(locLabel, Dock.Top);
             DockPanel.SetDock(searchRow, Dock.Top);
             DockPanel.SetDock(_status, Dock.Top);
+            DockPanel.SetDock(_places, Dock.Top);
             location.Children.Add(locLabel);
+            location.Children.Add(_places);
             location.Children.Add(searchRow);
             location.Children.Add(_status);
             location.Children.Add(_results);
@@ -141,10 +192,12 @@ namespace CairoDesktop.Weather
             AutomationProperties.SetAutomationId(_results, "LocationResults");
             AutomationProperties.SetAutomationId(_status, "StatusText");
             AutomationProperties.SetAutomationId(_subtitle, "SubtitleText");
-            AutomationProperties.SetAutomationId(_showConditions, "ShowConditions");
+            AutomationProperties.SetAutomationId(_places, "SavedPlaces");
 
             UpdateSubtitle();
             UpdateUnitButtons();
+            UpdateOptionButtons();
+            UpdatePlaces();
             _status.Text = _service.Settings.HasLocation ? "Search to change the location." : "Search for your city, then click it.";
             Loaded += (s, e) => _search.Focus();
         }
@@ -177,8 +230,10 @@ namespace CairoDesktop.Weather
             s.LocationDetail = p.Detail;
             s.Latitude = p.Latitude;
             s.Longitude = p.Longitude;
+            s.Remember();
             _service.ApplySettings();
             UpdateSubtitle();
+            UpdatePlaces();
             _status.Text = "Using " + p.Name + ". The menu bar updates in a moment.";
         }
 
@@ -190,10 +245,75 @@ namespace CairoDesktop.Weather
             _service.ApplySettings();
         }
 
-        private void SetShowConditions(bool on)
+        private void SetBar(BarMode mode)
         {
-            _service.Settings.ShowConditions = on;
+            _service.Settings.Bar = mode;
+            UpdateOptionButtons();
             _service.ApplyDisplaySettings();
+        }
+
+        private void SetCycleStat(BarStat stat, bool on)
+        {
+            List<BarStat> list = _service.Settings.CycleStats;
+            list.Remove(stat);
+            if (on)
+            {
+                // Keep the on-screen order no matter the click order.
+                list.Add(stat);
+                list.Sort();
+            }
+            _service.ApplyDisplaySettings();
+        }
+
+        private void SetCycleSeconds(int seconds)
+        {
+            _service.Settings.CycleSeconds = seconds;
+            UpdateOptionButtons();
+            _service.ApplyDisplaySettings();
+        }
+
+        private void SetRefresh(int minutes)
+        {
+            _service.Settings.RefreshMinutes = minutes;
+            UpdateOptionButtons();
+            _service.ApplyRefreshInterval();
+        }
+
+        private void UpdateOptionButtons()
+        {
+            WeatherSettings s = _service.Settings;
+            foreach (var kv in _barButtons) kv.Value.Style = Pick(kv.Key == s.Bar);
+            foreach (var kv in _speedButtons) kv.Value.Style = Pick(kv.Key == s.CycleSeconds);
+            foreach (var kv in _refreshButtons) kv.Value.Style = Pick(kv.Key == s.RefreshMinutes);
+            _cyclePanel.Visibility = s.Bar == BarMode.Cycle ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private Style Pick(bool selected) => (Style)Resources[selected ? "TmAccentButton" : "TmButton"];
+
+        private TextBlock Label(string text) =>
+            new TextBlock { Text = text, Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(2, 14, 0, 8) };
+
+        /// <summary>Saved places as buttons: click to switch, × to forget.</summary>
+        private void UpdatePlaces()
+        {
+            _places.Children.Clear();
+            WeatherSettings s = _service.Settings;
+            _places.Visibility = s.Places.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+            if (s.Places.Count < 2) return;
+            foreach (SavedPlace p in s.Places.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                SavedPlace place = p;
+                bool current = s.IsCurrent(p);
+                var use = new Button { Content = p.Name, Style = Pick(current), Margin = new Thickness(0, 0, 0, 6), ToolTip = p.Detail };
+                use.Click += (sender, e) => { _service.Use(place); UpdateSubtitle(); UpdatePlaces(); _status.Text = "Using " + place.Name + "."; };
+                AutomationProperties.SetAutomationId(use, "Place");
+                var forget = new Button { Content = "×", Style = (Style)Resources["TmLinkButton"], Margin = new Thickness(0, 0, 8, 6), ToolTip = "Forget " + p.Name, IsEnabled = !current };
+                forget.Click += (sender, e) => { s.Places.Remove(place); _service.ApplyDisplaySettings(); UpdatePlaces(); };
+                var pair = new StackPanel { Orientation = Orientation.Horizontal };
+                pair.Children.Add(use);
+                pair.Children.Add(forget);
+                _places.Children.Add(pair);
+            }
         }
 
         private void UpdateUnitButtons()

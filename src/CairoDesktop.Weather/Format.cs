@@ -19,7 +19,10 @@ namespace CairoDesktop.Weather
             d.Date == today.Date ? "Today" : d.ToString("ddd", CultureInfo.CurrentCulture);
 
         public static string Wind(Forecast f) =>
-            Math.Round(f.WindSpeed).ToString("0", CultureInfo.CurrentCulture) + " " + f.WindUnit + " " + WeatherCodes.Compass(f.WindDirection);
+            Math.Round(f.WindSpeed).ToString("0", CultureInfo.CurrentCulture) + " " + WindUnit(f.WindUnit) + " " + WeatherCodes.Compass(f.WindDirection);
+
+        // Open-Meteo labels mph as "mp/h".
+        public static string WindUnit(string unit) => unit == "mp/h" ? "mph" : unit;
 
         public static string Ago(DateTime t)
         {

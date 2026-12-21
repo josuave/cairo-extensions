@@ -35,6 +35,7 @@ namespace CairoDesktop.Weather
         public double High { get; set; }
         public double Low { get; set; }
         public int? PrecipChance { get; set; }
+        public double? UvMax { get; set; }
         public DateTime? Sunrise { get; set; }
         public DateTime? Sunset { get; set; }
     }
@@ -50,6 +51,10 @@ namespace CairoDesktop.Weather
         public double Precipitation { get; set; }
         public int Code { get; set; }
         public bool IsDay { get; set; }
+        public double? UvIndex { get; set; }
+        public double? Pressure { get; set; }       // hPa (sea level)
+        public double? Visibility { get; set; }     // meters (converted if Open-Meteo sent feet)
+        public int? AirQuality { get; set; }        // US AQI, from the separate air-quality API
         public string TempUnit { get; set; }        // "°F" / "°C"
         public string WindUnit { get; set; }        // "mph" / "km/h"
         public string PrecipUnit { get; set; }      // "inch" / "mm"
@@ -85,12 +90,20 @@ namespace CairoDesktop.Weather
         {
             string url = string.Format(CultureInfo.InvariantCulture,
                 "https://api.open-meteo.com/v1/forecast?latitude={0:0.####}&longitude={1:0.####}" +
-                "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m" +
+                "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,uv_index,pressure_msl,visibility" +
                 "&hourly=temperature_2m,weather_code,precipitation_probability,is_day" +
-                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset" +
                 "&timezone=auto&forecast_days=7{2}",
                 lat, lon, fahrenheit ? "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch" : "");
             return ParseForecast(await GetAsync(url, ct));
+        }
+
+        /// <summary>Current US AQI, or null. Separate service, so callers treat failure as "no data".</summary>
+        public async Task<int?> GetAirQualityAsync(double lat, double lon, CancellationToken ct = default)
+        {
+            string url = string.Format(CultureInfo.InvariantCulture,
+                "https://air-quality-api.open-meteo.com/v1/air-quality?latitude={0:0.####}&longitude={1:0.####}&current=us_aqi&timezone=auto", lat, lon);
+            return ParseAirQuality(await GetAsync(url, ct));
         }
 
         private async Task<string> GetAsync(string url, CancellationToken ct)
@@ -142,6 +155,16 @@ namespace CairoDesktop.Weather
             return list;
         }
 
+        public static int? ParseAirQuality(string json)
+        {
+            using (JsonDocument doc = JsonDocument.Parse(json))
+            {
+                if (!doc.RootElement.TryGetProperty("current", out JsonElement cur)) return null;
+                double? v = Num(cur, "us_aqi");
+                return v.HasValue ? (int?)Math.Round(v.Value) : null;
+            }
+        }
+
         public static Forecast ParseForecast(string json)
         {
             using (JsonDocument doc = JsonDocument.Parse(json))
@@ -163,7 +186,13 @@ namespace CairoDesktop.Weather
                     TempUnit = units.ValueKind == JsonValueKind.Object ? Str(units, "temperature_2m") ?? "°" : "°",
                     WindUnit = units.ValueKind == JsonValueKind.Object ? Str(units, "wind_speed_10m") ?? "" : "",
                     PrecipUnit = units.ValueKind == JsonValueKind.Object ? Str(units, "precipitation") ?? "" : "",
+                    UvIndex = Num(cur, "uv_index"),
+                    Pressure = Num(cur, "pressure_msl"),
+                    Visibility = Num(cur, "visibility"),
                 };
+                // Visibility comes in feet when imperial units are requested.
+                if (f.Visibility.HasValue && units.ValueKind == JsonValueKind.Object && Str(units, "visibility") == "ft")
+                    f.Visibility = f.Visibility.Value * 0.3048;
 
                 if (root.TryGetProperty("hourly", out JsonElement h))
                 {
@@ -189,7 +218,8 @@ namespace CairoDesktop.Weather
                 {
                     List<string> times = Strings(d, "time"), rise = Strings(d, "sunrise"), set = Strings(d, "sunset");
                     List<double?> code = Nums(d, "weather_code"), hi = Nums(d, "temperature_2m_max"),
-                                  lo = Nums(d, "temperature_2m_min"), pop = Nums(d, "precipitation_probability_max");
+                                  lo = Nums(d, "temperature_2m_min"), pop = Nums(d, "precipitation_probability_max"),
+                                  uv = Nums(d, "uv_index_max");
                     for (int i = 0; i < times.Count; i++)
                     {
                         DateTime? t = Date(times[i]);
@@ -201,6 +231,7 @@ namespace CairoDesktop.Weather
                             High = At(hi, i).Value,
                             Low = At(lo, i).Value,
                             PrecipChance = At(pop, i) is double p ? (int?)Math.Round(p) : null,
+                            UvMax = At(uv, i),
                             Sunrise = i < rise.Count ? Date(rise[i]) : null,
                             Sunset = i < set.Count ? Date(set[i]) : null,
                         });

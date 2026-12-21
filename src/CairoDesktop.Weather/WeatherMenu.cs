@@ -4,9 +4,11 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Collections.Generic;
 using System.Windows.Documents;
 using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace CairoDesktop.Weather
 {
@@ -23,6 +25,11 @@ namespace CairoDesktop.Weather
         private readonly MenuItem _card = new MenuItem { StaysOpenOnClick = true };
         private readonly MenuItem _refresh = new MenuItem { Header = "Refresh" };
         private readonly MenuItem _settings = new MenuItem { Header = "Weather settings..." };
+        private readonly Separator _placesSeparator = new Separator();
+        private readonly List<MenuItem> _placeItems = new List<MenuItem>();
+        private readonly DispatcherTimer _cycle = new DispatcherTimer(DispatcherPriority.Background);
+        private List<string> _cycleTexts = new List<string>();
+        private int _cycleIndex;
         private bool _subscribed;
 
         public WeatherMenu(WeatherService service, Action showSettings)
@@ -56,6 +63,7 @@ namespace CairoDesktop.Weather
             _settings.Click += (s, e) => _showSettings();
 
             _root.Items.Add(_card);
+            _root.Items.Add(_placesSeparator);
             _root.Items.Add(new Separator());
             _root.Items.Add(_refresh);
             _root.Items.Add(_settings);
@@ -67,6 +75,8 @@ namespace CairoDesktop.Weather
             AutomationProperties.SetAutomationId(_card, "WeatherCard");
             AutomationProperties.SetAutomationId(_settings, "WeatherSettingsMenuItem");
 
+            _cycle.Tick += (s, e) => NextCycle();
+
             Loaded += (s, e) => Subscribe(true);
             Unloaded += (s, e) => Subscribe(false);
             Subscribe(true);
@@ -76,14 +86,45 @@ namespace CairoDesktop.Weather
         {
             if (on == _subscribed) return;
             _subscribed = on;
-            if (on) { _service.Changed += OnChanged; UpdateHeader(); BuildCard(); }
-            else _service.Changed -= OnChanged;
+            if (on) { _service.Changed += OnChanged; UpdateHeader(); BuildCard(); BuildPlaces(); }
+            else { _service.Changed -= OnChanged; _cycle.Stop(); }
         }
 
         private void OnChanged(object sender, EventArgs e)
         {
             UpdateHeader();
             BuildCard();
+            BuildPlaces();
+        }
+
+        // ---------- saved places (switch from the dropdown) ----------
+
+        private void BuildPlaces()
+        {
+            foreach (MenuItem item in _placeItems) _root.Items.Remove(item);
+            _placeItems.Clear();
+            List<SavedPlace> places = _service.Settings.Places;
+            // Only worth showing once there is something to switch to.
+            _placesSeparator.Visibility = places.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+            if (places.Count < 2) return;
+            Style itemStyle = TryFindResource(typeof(MenuItem)) as Style;
+            int at = _root.Items.IndexOf(_placesSeparator) + 1;
+            foreach (SavedPlace p in places.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                var item = new MenuItem
+                {
+                    Header = p.Name,
+                    ToolTip = string.IsNullOrEmpty(p.Detail) ? null : p.Detail,
+                    IsCheckable = false,
+                    IsChecked = _service.Settings.IsCurrent(p),
+                    Style = itemStyle,
+                };
+                SavedPlace place = p;
+                item.Click += (s, e) => _service.Use(place);
+                AutomationProperties.SetAutomationId(item, "WeatherPlace");
+                _placeItems.Add(item);
+                _root.Items.Insert(at++, item);
+            }
         }
 
         // ---------- menu bar header ----------
@@ -96,9 +137,24 @@ namespace CairoDesktop.Weather
             AutomationProperties.SetHelpText(_root, _root.ToolTip as string ?? "");
         }
 
+        private void NextCycle()
+        {
+            // Hold still while the user is looking at it or the dropdown is open.
+            if (_cycleTexts.Count < 2 || _root.IsSubmenuOpen || _root.IsMouseOver) return;
+            _cycleIndex = (_cycleIndex + 1) % _cycleTexts.Count;
+            _headerText.Text = _cycleTexts[_cycleIndex];
+            AutomationProperties.SetName(_root, _headerText.Text);
+            _headerText.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TargetOpacity(), TimeSpan.FromMilliseconds(250)));
+        }
+
+        private double TargetOpacity() => _service.State == WeatherState.Error ? 0.6 : 1;
+
         private void UpdateHeaderCore()
         {
             Forecast f = _service.Forecast;
+            _headerText.BeginAnimation(OpacityProperty, null);
+            _headerText.Opacity = 1;
+            if (f == null || _service.State == WeatherState.NoLocation) _cycle.Stop();
             switch (_service.State)
             {
                 case WeatherState.NoLocation:
@@ -119,8 +175,22 @@ namespace CairoDesktop.Weather
             }
             string desc = WeatherCodes.Describe(f.Code);
             _headerIcon.Content = WeatherIcons.Create(WeatherCodes.Icon(f.Code, f.IsDay), 15);
-            _headerText.Text = _service.Settings.ShowConditions ? desc + "  " + Format.Temp(f.Temperature) : Format.Temp(f.Temperature);
-            _headerText.Opacity = _service.State == WeatherState.Error ? 0.6 : 1; // stale
+            WeatherSettings settings = _service.Settings;
+            if (settings.Bar == BarMode.Cycle)
+            {
+                List<string> texts = BarText.Cycle(settings.CycleStats, f);
+                if (!texts.SequenceEqual(_cycleTexts)) { _cycleTexts = texts; if (_cycleIndex >= texts.Count) _cycleIndex = 0; }
+                _headerText.Text = _cycleTexts[_cycleIndex];
+                _cycle.Interval = TimeSpan.FromSeconds(settings.CycleSeconds);
+                if (_cycleTexts.Count > 1) { if (!_cycle.IsEnabled) _cycle.Start(); }
+                else _cycle.Stop();
+            }
+            else
+            {
+                _cycle.Stop();
+                _headerText.Text = BarText.For(settings.Bar, f);
+            }
+            _headerText.Opacity = TargetOpacity(); // dimmed = stale
             _root.ToolTip = _service.Settings.LocationName + ": " + desc + ", " + Format.Temp(f.Temperature) + f.TempUnit.TrimStart('°');
         }
 
@@ -160,7 +230,7 @@ namespace CairoDesktop.Weather
             card.Children.Add(top);
 
             // Current conditions
-            DayPoint today = f.Days.FirstOrDefault(d => d.Date == f.Time.Date) ?? f.Days.FirstOrDefault();
+            DayPoint today = BarText.Today(f);
             var now = new Grid { Margin = new Thickness(0, 10, 0, 6) };
             now.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             now.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -184,6 +254,11 @@ namespace CairoDesktop.Weather
             chips.Children.Add(Chip("Humidity", Math.Round(f.Humidity) + "%"));
             chips.Children.Add(Chip("Wind", Format.Wind(f)));
             if (today?.PrecipChance != null) chips.Children.Add(Chip("Rain", today.PrecipChance + "%"));
+            double? uv = f.IsDay ? f.UvIndex : today?.UvMax;
+            if (uv != null) chips.Children.Add(Chip(f.IsDay ? "UV" : "UV max", BarText.Uv(uv.Value) + " " + BarText.UvLevel(uv.Value)));
+            if (f.AirQuality != null) chips.Children.Add(Chip("AQI", f.AirQuality + " " + BarText.AqiLevel(f.AirQuality.Value)));
+            if (BarText.Pressure(f) is string pressure) chips.Children.Add(Chip("Pressure", pressure));
+            if (BarText.Visibility(f) is string vis) chips.Children.Add(Chip("Visibility", vis));
             card.Children.Add(chips);
 
             // Next hours (every 2 hours, 6 columns)

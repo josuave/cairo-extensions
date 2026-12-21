@@ -67,7 +67,10 @@ namespace CairoDesktop.Weather
             if (Forecast == null) SetState(WeatherState.Loading, null);
             try
             {
-                Forecast f = await _client.GetForecastAsync(Settings.Latitude.Value, Settings.Longitude.Value, Settings.UseFahrenheit, cts.Token);
+                double lat = Settings.Latitude.Value, lon = Settings.Longitude.Value;
+                Task<int?> air = SafeAirQuality(lat, lon, cts.Token);
+                Forecast f = await _client.GetForecastAsync(lat, lon, Settings.UseFahrenheit, cts.Token);
+                f.AirQuality = await air;
                 if (cts.IsCancellationRequested) return;
                 Forecast = f;
                 _failures = 0;
@@ -90,6 +93,33 @@ namespace CairoDesktop.Weather
                     _timer.Start();
                 }
             }
+        }
+
+        private async Task<int?> SafeAirQuality(double lat, double lon, CancellationToken ct)
+        {
+            try { return await _client.GetAirQualityAsync(lat, lon, ct); }
+            catch { return null; } // optional extra: never fail the forecast over it
+        }
+
+        /// <summary>Switches to a saved place and refetches.</summary>
+        public void Use(SavedPlace place)
+        {
+            if (place == null || Settings.IsCurrent(place)) return;
+            Settings.Use(place);
+            ApplySettings();
+        }
+
+        /// <summary>Saves settings and restarts the timer with the new interval.</summary>
+        public void ApplyRefreshInterval()
+        {
+            try { Settings.Save(); } catch { }
+            if (Settings.HasLocation && _failures == 0 && _timer.IsEnabled)
+            {
+                _timer.Stop();
+                _timer.Interval = TimeSpan.FromMinutes(Settings.RefreshMinutes);
+                _timer.Start();
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
         }
 
         private static string Friendly(Exception ex)
