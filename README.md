@@ -10,18 +10,7 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | [Extension Manager](src/CairoDesktop.ExtensionManager) | Install, update and remove extensions from GitHub releases or a .zip/.dll |
 | [Weather](src/CairoDesktop.Weather) | Current conditions in the menu bar, with an hourly and 7-day forecast dropdown |
 
-## Weather
-
-Puts the current conditions in the menu bar (line icon + temperature). Click it for a forecast card: conditions, feels like, high/low, humidity, wind, rain chance, the next 12 hours, 7 days with temperature range bars, and sunrise/sunset. Everything is drawn with the current Cairo theme's brushes.
-
-- Based on Cairo's [Weather sample](https://github.com/cairoshell/CairoExtensionSamples/tree/master/WeatherNet6), rebuilt on [Open-Meteo](https://open-meteo.com): **no API key or account**, and no Windows location permission. Pick your place in **Weather settings...** (search by city name).
-- Units: Automatic (from your Windows region), °F/mph, or °C/km/h. Optional: show the condition text next to the temperature.
-- Refreshes every 15 minutes. If the network drops it keeps the last forecast (dimmed) and retries sooner.
-- Settings: `%LOCALAPPDATA%\Cairo Desktop\Weather\settings.json`. One shared fetch feeds every menu bar on multi-monitor setups.
-- Install with the Extension Manager: `josuave/cairo-extensions` (pick *CairoDesktop.Weather*), or copy `CairoDesktop.Weather.dll` to the Extensions folder and restart Cairo.
-- Icons from [Lucide](https://lucide.dev) (ISC). Weather data by Open-Meteo.com (CC BY 4.0).
-
-Both check GitHub for updates in the background (see [Update checks](#update-checks)).
+Theme Manager and Extension Manager check GitHub for updates in the background (see [Update checks](#update-checks)).
 
 ## Theme Manager
 
@@ -29,7 +18,9 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 
 - Accepts `owner/repo`, `https://github.com/owner/repo`, or `https://github.com/owner/repo/tree/<branch>/<folder>` to install just one folder.
 - Downloads the repo zip (no git needed) and copies every `.xaml` `ResourceDictionary` into `%LOCALAPPDATA%\Cairo Desktop\Themes\`. One repo can hold many themes.
-- **Omarchy themes work too**: point it at any Omarchy theme repo (e.g. `vyrx-dev/omarchy-aamis-theme`, or `https://github.com/basecamp/omarchy/tree/master/themes` for all stock ones). Each folder with a `colors.toml` (or older `alacritty.toml`) becomes a Cairo theme named `Omarchy <Name>`, built from the palette with the same templates as the bundled Omarchy collection.
+- **Omarchy themes work too**: point it at any Omarchy theme repo (e.g. `vyrx-dev/omarchy-aamis-theme`, or `https://github.com/basecamp/omarchy/tree/master/themes` for all stock ones). Each folder with a `colors.toml` becomes a Cairo theme named `Omarchy <Name>`, built from the palette with the same templates as the bundled Omarchy collection.
+  - Every `colors.toml` generation is understood (the original `color0`–`color15` set, the `bg`/`fg`/`purple` semantic keys, and today's `background`/`foreground`/`magenta`), resolved the same way Omarchy's `omarchy-theme-color` does, including `mode`/`theme_type`/`light.mode` for light themes and the theme's own `accent`.
+  - Themes from before `colors.toml` work from `alacritty.toml`, `kitty.conf` or `ghostty.conf`, with the accent taken from `walker.css`, `hyprland.conf` or `mako.ini` the way those themes showed it.
 - Keeps `%LOCALAPPDATA%\Cairo Desktop\ThemeManager\repos.json` (repo, branch, commit, files), so it can:
   - **Update**: compare the branch head with the installed commit, re-download if changed, delete themes removed upstream, reload the current theme.
   - **Remove**: delete exactly the files that repo installed. Falls back to Default if the current theme goes.
@@ -56,6 +47,17 @@ Adds **Extensions...** to the Cairo menu. Same look as the Theme Manager.
 
 **Security:** extensions run inside Cairo with your full account access. Only install from people you trust.
 
+## Weather
+
+Puts the current conditions in the menu bar (line icon + temperature). Click it for a forecast card: conditions, feels like, high/low, humidity, wind, rain chance, the next 12 hours, 7 days with temperature range bars, and sunrise/sunset. Everything is drawn with the current Cairo theme's brushes.
+
+- Based on Cairo's [Weather sample](https://github.com/cairoshell/CairoExtensionSamples/tree/master/WeatherNet6), rebuilt on [Open-Meteo](https://open-meteo.com): **no API key or account**, and no Windows location permission. Pick your place in **Weather settings...** (search by city name).
+- Units: Automatic (from your Windows region), °F/mph, or °C/km/h. Optional: show the condition text next to the temperature.
+- Refreshes every 15 minutes. If the network drops it keeps the last forecast (dimmed) and retries sooner.
+- Settings: `%LOCALAPPDATA%\Cairo Desktop\Weather\settings.json`. One shared fetch feeds every menu bar on multi-monitor setups.
+- Install with the Extension Manager: `josuave/cairo-extensions` (pick *CairoDesktop.Weather*), or copy `CairoDesktop.Weather.dll` to the Extensions folder and restart Cairo.
+- Icons from [Lucide](https://lucide.dev) (ISC). Weather data by Open-Meteo.com (CC BY 4.0).
+
 ## Update checks
 
 Two minutes after Cairo starts, and every 12 hours after that, each manager checks GitHub for newer commits (theme repos)
@@ -77,12 +79,14 @@ Each check makes one or two GitHub API calls per theme repo and one per extensio
 
 ### Install
 
-1. Get the DLL matching your Cairo build from the latest [Build](../../actions/workflows/build.yml) run's artifacts:
+1. Download the zip matching your Cairo build from the [latest release](../../releases/latest):
    - `net6.0-windows`: default 64-bit installer
    - `net10.0-windows`: ARM64 installer
    - `net480`: the `_net480` installers
-2. Copy `CairoDesktop.ThemeManager.dll` to `%LOCALAPPDATA%\Cairo Desktop\Extensions\`.
+2. Copy the DLL (e.g. `CairoDesktop.ThemeManager.dll`) to `%LOCALAPPDATA%\Cairo Desktop\Extensions\`.
 3. Restart Cairo. Uninstall by deleting the DLL.
+
+Once the Extension Manager is installed, it can install and update the rest: **Extensions...** → `josuave/cairo-extensions`.
 
 ### Tests
 
@@ -93,7 +97,12 @@ UI tests run Cairo in Windows Sandbox with [xltl](https://github.com/josuave/xlt
 ```sh
 git clone --recursive https://github.com/josuave/cairo-extensions
 dotnet build src/CairoDesktop.ThemeManager -c Release
+dotnet build src/CairoDesktop.ExtensionManager -c Release
 # on Linux/macOS add: -p:EnableWindowsTargeting=true
 ```
 
-Builds against Cairo's own projects from the `external/cairoshell` submodule (upstream `cairoshell/cairoshell`) without copying them: only `CairoDesktop.ThemeManager.dll` is output. Needs the .NET 10 SDK.
+Builds against Cairo's own projects from the `external/cairoshell` submodule (upstream `cairoshell/cairoshell`) without copying them: only the extension DLLs are output. Needs the .NET 10 SDK.
+
+## License
+
+[Apache License 2.0](LICENSE), the same as [Cairo Desktop](https://github.com/cairoshell/cairoshell/blob/master/LICENSE).

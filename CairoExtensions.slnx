@@ -15,6 +15,9 @@
   <Folder Name="/tests/SampleExtension/">
     <Project Path="tests/SampleExtension/CairoDesktop.SampleExtension.csproj" />
   </Folder>
+  <Folder Name="/tests/ThemeManager.Tests/">
+    <Project Path="tests/ThemeManager.Tests/ThemeManager.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/Weather.Tests/">
     <Project Path="tests/Weather.Tests/Weather.Tests.csproj" />
   </Folder>
