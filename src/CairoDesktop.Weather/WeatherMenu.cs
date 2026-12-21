@@ -45,6 +45,8 @@ namespace CairoDesktop.Weather
             _headerIcon.Margin = new Thickness(0, 0, 5, 0);
             header.Children.Add(_headerIcon);
             header.Children.Add(_headerText);
+            _headerText.RenderTransform = _slide;
+            _headerText.TextTrimming = TextTrimming.None;
             _root.Header = header;
             ToolTipService.SetPlacement(_root, PlacementMode.Bottom);
 
@@ -142,9 +144,51 @@ namespace CairoDesktop.Weather
             // Hold still while the user is looking at it or the dropdown is open.
             if (_cycleTexts.Count < 2 || _root.IsSubmenuOpen || _root.IsMouseOver) return;
             _cycleIndex = (_cycleIndex + 1) % _cycleTexts.Count;
-            _headerText.Text = _cycleTexts[_cycleIndex];
-            AutomationProperties.SetName(_root, _headerText.Text);
-            _headerText.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TargetOpacity(), TimeSpan.FromMilliseconds(250)));
+            string next = _cycleTexts[_cycleIndex];
+            AutomationProperties.SetName(_root, next);
+            Transition(next);
+        }
+
+        // Crossfade: the old text fades out drifting up, the width eases to fit, the new text fades in rising into place.
+        private static readonly Duration FadeOut = TimeSpan.FromMilliseconds(260), FadeIn = TimeSpan.FromMilliseconds(420);
+        private const double Drift = 4;
+        private readonly TranslateTransform _slide = new TranslateTransform();
+        private int _transition;
+
+        private void Transition(string next)
+        {
+            int id = ++_transition;
+            var easeIn = new CubicEase { EasingMode = EasingMode.EaseIn };
+            var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var fade = new DoubleAnimation(0, FadeOut) { EasingFunction = easeIn };
+            fade.Completed += (s, e) =>
+            {
+                if (id != _transition) return;
+                double from = _headerText.ActualWidth;
+                _headerText.Text = next;
+                _headerText.Width = double.NaN;
+                _headerText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                double to = _headerText.DesiredSize.Width;
+
+                var grow = new DoubleAnimation(from, to, FadeIn) { EasingFunction = easeOut };
+                grow.Completed += (s2, e2) => { if (id == _transition) ResetTransition(); };
+                _headerText.BeginAnimation(WidthProperty, grow);
+                _headerText.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TargetOpacity(), FadeIn) { EasingFunction = easeOut });
+                _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(Drift, 0, FadeIn) { EasingFunction = easeOut });
+            };
+            _headerText.BeginAnimation(OpacityProperty, fade);
+            _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -Drift, FadeOut) { EasingFunction = easeIn });
+        }
+
+        /// <summary>Stops any transition and leaves the text at rest (natural width, in place).</summary>
+        private void ResetTransition()
+        {
+            _transition++;
+            _headerText.BeginAnimation(WidthProperty, null);
+            _headerText.Width = double.NaN;
+            _headerText.BeginAnimation(OpacityProperty, null);
+            _slide.BeginAnimation(TranslateTransform.YProperty, null);
+            _slide.Y = 0;
         }
 
         private double TargetOpacity() => _service.State == WeatherState.Error ? 0.6 : 1;
@@ -152,7 +196,7 @@ namespace CairoDesktop.Weather
         private void UpdateHeaderCore()
         {
             Forecast f = _service.Forecast;
-            _headerText.BeginAnimation(OpacityProperty, null);
+            ResetTransition();
             _headerText.Opacity = 1;
             if (f == null || _service.State == WeatherState.NoLocation) _cycle.Stop();
             switch (_service.State)
