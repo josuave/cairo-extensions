@@ -48,7 +48,7 @@ namespace CairoDesktop.Mcp
                 {
                     var w = Find(args);
                     string program = SafeGet(() => System.IO.Path.GetFileName(w.WinFileName));
-                    return string.IsNullOrEmpty(program) ? $"Window: {w.Title}" : $"Window: {w.Title}  ({program})";
+                    return string.IsNullOrEmpty(program) ? $"Window: {w.Title}" : $"Window: {w.Title} ({program})";
                 }
                 catch (McpToolException ex) { return ex.Message; }
             }
@@ -104,7 +104,7 @@ namespace CairoDesktop.Mcp
                         .ToList();
                 });
 
-            yield return Tool("launch_app", "Launch an app",
+            var launch = Tool("launch_app", "Launch an app",
                 "Starts an app from Cairo's Programs menu by its exact name (see list_apps). Only apps in that menu can be started.",
                 Schema.Object(("name", Schema.String("App name exactly as list_apps shows it."), true)),
                 false, false,
@@ -119,6 +119,8 @@ namespace CairoDesktop.Mcp
                     Grabber().LaunchProgram(matches[0]);
                     return new { launched = matches[0].Name };
                 });
+            launch.Describe = args => "App: " + Schema.GetString(args, "name", required: false);
+            yield return launch;
         }
 
         private static T SafeGet<T>(Func<T> f)

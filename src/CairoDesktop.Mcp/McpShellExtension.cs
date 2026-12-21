@@ -175,8 +175,8 @@ namespace CairoDesktop.Mcp
             }
             catch (Exception ex)
             {
-                LastError = $"Couldn't listen on port {Config.Port}: {ex.Message}. " +
-                            "Another program may be using it; pick another port below.";
+                LastError = $"Couldn't listen on port {Config.Port}: {ex.Message.TrimEnd('.')}. " +
+                            "Another program may be using it; pick another port in the MCP Server window.";
                 McpLog.Warning(LastError);
                 AddActivity(LastError, log: false);
             }
