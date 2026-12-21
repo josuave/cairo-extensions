@@ -160,24 +160,43 @@ namespace CairoDesktop.Weather
             int id = ++_transition;
             var easeIn = new CubicEase { EasingMode = EasingMode.EaseIn };
             var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var resize = new CubicEase { EasingMode = EasingMode.EaseInOut };
+
+            // Resize only while the wider text is out of sight, so nothing visible is ever clipped:
+            // growing happens during the fade-out (old text sits in a roomier box), shrinking during the fade-in.
+            double from = _headerText.ActualWidth, to = MeasureText(next);
+            bool grows = to > from;
+            if (grows) _headerText.BeginAnimation(WidthProperty, new DoubleAnimation(from, to, FadeOut) { EasingFunction = resize });
+
             var fade = new DoubleAnimation(0, FadeOut) { EasingFunction = easeIn };
             fade.Completed += (s, e) =>
             {
                 if (id != _transition) return;
-                double from = _headerText.ActualWidth;
                 _headerText.Text = next;
-                _headerText.Width = double.NaN;
-                _headerText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                double to = _headerText.DesiredSize.Width;
-
-                var grow = new DoubleAnimation(from, to, FadeIn) { EasingFunction = easeOut };
-                grow.Completed += (s2, e2) => { if (id == _transition) ResetTransition(); };
-                _headerText.BeginAnimation(WidthProperty, grow);
-                _headerText.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TargetOpacity(), FadeIn) { EasingFunction = easeOut });
+                if (!grows) _headerText.BeginAnimation(WidthProperty, new DoubleAnimation(from, to, FadeIn) { EasingFunction = resize });
+                var fadeIn = new DoubleAnimation(0, TargetOpacity(), FadeIn) { EasingFunction = easeOut };
+                fadeIn.Completed += (s2, e2) => { if (id == _transition) ResetTransition(); };
+                _headerText.BeginAnimation(OpacityProperty, fadeIn);
                 _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(Drift, 0, FadeIn) { EasingFunction = easeOut });
             };
             _headerText.BeginAnimation(OpacityProperty, fade);
             _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -Drift, FadeOut) { EasingFunction = easeIn });
+        }
+
+        private double MeasureText(string s)
+        {
+            var probe = new TextBlock
+            {
+                Text = s,
+                FontFamily = _headerText.FontFamily,
+                FontSize = _headerText.FontSize,
+                FontWeight = _headerText.FontWeight,
+                FontStyle = _headerText.FontStyle,
+                FontStretch = _headerText.FontStretch,
+                Padding = _headerText.Padding,
+            };
+            probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return probe.DesiredSize.Width;
         }
 
         /// <summary>Stops any transition and leaves the text at rest (natural width, in place).</summary>
