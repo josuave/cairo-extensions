@@ -29,6 +29,8 @@ namespace CairoDesktop.Mcp
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Topmost = true;
             ShowInTaskbar = true;
+            // Don't take keyboard focus: keys the user is typing elsewhere must not land on Allow or the checkbox.
+            ShowActivated = false;
             Resources = ManagerStyles.Create();
             FontSize = 13;
             SetResourceReference(TextElement.ForegroundProperty, "MenuItemForeground");
@@ -79,7 +81,7 @@ namespace CairoDesktop.Mcp
                 if (--_secondsLeft <= 0) Close();
                 else UpdateDenyText();
             };
-            Loaded += (s, e) => { _timer.Start(); Activate(); };
+            Loaded += (s, e) => _timer.Start();
             Closed += (s, e) => _timer.Stop();
         }
 

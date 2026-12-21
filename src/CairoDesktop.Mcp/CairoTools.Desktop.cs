@@ -77,8 +77,15 @@ namespace CairoDesktop.Mcp
                     return Grabber().CategoryList
                         .SelectMany(c => c.Select(a => (category: c.Name, app: a)))
                         .Where(x => string.IsNullOrEmpty(filter) || (x.app.Name ?? "").IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
-                        .OrderBy(x => x.app.Name, StringComparer.OrdinalIgnoreCase)
-                        .Select(x => new { name = x.app.Name, category = x.category, storeApp = x.app.IsStoreApp })
+                        // The same app sits in "All", Quick Launch and its own category; list it once.
+                        .GroupBy(x => x.app.Path ?? x.app.Name, StringComparer.OrdinalIgnoreCase)
+                        .Select(g => new
+                        {
+                            name = g.First().app.Name,
+                            categories = g.Select(x => x.category).Distinct().ToList(),
+                            storeApp = g.First().app.IsStoreApp,
+                        })
+                        .OrderBy(x => x.name, StringComparer.OrdinalIgnoreCase)
                         .ToList();
                 });
 
