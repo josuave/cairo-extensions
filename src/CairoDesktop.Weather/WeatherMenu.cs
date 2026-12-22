@@ -351,6 +351,9 @@ namespace CairoDesktop.Weather
                 case TextJustify.Right: _headerText.HorizontalAlignment = HorizontalAlignment.Right; break;
                 default: _headerText.HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left; break;
             }
+            // Align the letters the same way, so the text doesn't slide while its box resizes mid-transition.
+            HorizontalAlignment h = _headerText.HorizontalAlignment;
+            _headerText.TextAlignment = h == HorizontalAlignment.Right ? TextAlignment.Right : h == HorizontalAlignment.Center ? TextAlignment.Center : TextAlignment.Left;
             _clip.MinWidth = steady == null ? 0 : Math.Ceiling(steady.Max(MeasureText));
         }
 
