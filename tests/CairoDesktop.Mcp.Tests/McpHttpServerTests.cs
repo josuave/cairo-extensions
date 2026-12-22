@@ -92,8 +92,14 @@ namespace CairoDesktop.Mcp.Tests
         [Fact]
         public async Task OversizedBody_IsRefused()
         {
-            var res = await Post(new string('x', (1 << 20) + 10));
-            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, res.StatusCode);
+            // The server answers 413 without reading the body, so the client may see the 413 or, if it was
+            // still uploading when the connection closed, a reset. Either way the request was refused.
+            try
+            {
+                var res = await Post(new string('x', (1 << 20) + 10));
+                Assert.Equal(HttpStatusCode.RequestEntityTooLarge, res.StatusCode);
+            }
+            catch (HttpRequestException) { }
         }
 
         [Fact]

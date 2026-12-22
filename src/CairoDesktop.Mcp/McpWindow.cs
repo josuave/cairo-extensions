@@ -17,9 +17,8 @@ namespace CairoDesktop.Mcp
         private readonly Button _toggle;
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         private readonly StackPanel _toolList = new StackPanel();
-        private readonly TextBox _blocked = new TextBox { AcceptsReturn = false };
         private readonly TextBox _port = new TextBox { Width = 90 };
-        private readonly System.Collections.Generic.Dictionary<string, ComboBox> _modeBoxes = new System.Collections.Generic.Dictionary<string, ComboBox>();
+        private readonly System.Collections.Generic.Dictionary<string, Action> _modeRefreshers = new System.Collections.Generic.Dictionary<string, Action>();
         private readonly TextBox _log = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.NoWrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 110, FontFamily = new FontFamily("Consolas") };
 
         public McpWindow(McpShellExtension ext)
@@ -111,38 +110,64 @@ namespace CairoDesktop.Mcp
                 Text = "Off: hidden from clients.  Ask: a popup asks you before each call.  Allow: runs without asking.",
                 Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6),
             });
+            var presets = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            presets.Children.Add(new TextBlock { Text = "Set all:", VerticalAlignment = VerticalAlignment.Center, Opacity = 0.7, Margin = new Thickness(0, 0, 8, 0) });
+            void Preset(string label, string id, Func<McpTool, ToolMode> mode)
+            {
+                var b = Plain(label);
+                AutomationProperties.SetAutomationId(b, id);
+                b.Click += (s, e) =>
+                {
+                    foreach (var t in _ext.Tools) _ext.Config.SetMode(t, mode(t));
+                    _ext.SaveConfig();
+                };
+                presets.Children.Add(b);
+            }
+            Preset("Read only", "PresetReadOnly", t => t.ReadOnly ? ToolMode.Allow : ToolMode.Off);
+            Preset("Ask before changes (default)", "PresetDefault", McpSettings.DefaultMode);
+            Preset("Everything off", "PresetOff", t => ToolMode.Off);
+            body.Children.Add(presets);
             body.Children.Add(_toolList);
 
-            var allowAll = new CheckBox
-            {
-                Content = "Allow all settings (lets set_setting change " + string.Join(", ", McpSettings.SensitiveSettings) + ")",
-                IsChecked = _ext.Config.AllowAllSettings,
-                Margin = new Thickness(0, 10, 0, 0),
-            };
-            ((CheckBox)allowAll).SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
-            AutomationProperties.SetAutomationId(allowAll, "McpAllowAllSettings");
-            allowAll.Checked += (s, e) => { _ext.Config.AllowAllSettings = true; _ext.SaveConfig(); };
-            allowAll.Unchecked += (s, e) => { _ext.Config.AllowAllSettings = false; _ext.SaveConfig(); };
-            body.Children.Add(allowAll);
 
-            body.Children.Add(new TextBlock { Text = "BLOCKED COMMANDS", Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(0, 14, 0, 0) });
-            body.Children.Add(new TextBlock { Text = "invoke_command refuses these command identifiers (comma separated).", Opacity = 0.7, Margin = new Thickness(0, 0, 0, 6) });
-            _blocked.Style = (Style)Resources["TmTextBox"];
-            _blocked.Text = string.Join(", ", _ext.Config.BlockedCommands);
-            _blocked.LostFocus += (s, e) =>
+            // ---- protected settings ----
+            body.Children.Add(new TextBlock { Text = "PROTECTED SETTINGS", Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(0, 14, 0, 0) });
+            body.Children.Add(new TextBlock { Text = "Change a Cairo setting can't touch these unless you tick them.", Opacity = 0.7, Margin = new Thickness(0, 0, 0, 6) });
+            foreach (string name in McpSettings.SensitiveSettings)
             {
-                _ext.Config.BlockedCommands = _blocked.Text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                _ext.SaveConfig();
-            };
+                var box = Check(name, McpSettings.SensitiveReason(name), _ext.Config.IsSettingAllowed(name), "Setting_" + name);
+                string n = name;
+                box.Checked += (s, e) => { _ext.Config.SetSettingAllowed(n, true); _ext.SaveConfig(); };
+                box.Unchecked += (s, e) => { _ext.Config.SetSettingAllowed(n, false); _ext.SaveConfig(); };
+                body.Children.Add(box);
+            }
+
+            // ---- blocked commands ----
+            body.Children.Add(new TextBlock { Text = "BLOCKED COMMANDS", Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(0, 14, 0, 0) });
+            body.Children.Add(new TextBlock { Text = "Run a Cairo command refuses the ticked commands.", Opacity = 0.7, Margin = new Thickness(0, 0, 0, 6) });
+            var commandBoxes = new System.Collections.Generic.Dictionary<string, CheckBox>(StringComparer.OrdinalIgnoreCase);
+            var commandList = new WrapPanel();
+            foreach (var cmd in _ext.CommandInfos.OrderBy(c => string.IsNullOrEmpty(c.Label) ? c.Identifier : c.Label, StringComparer.OrdinalIgnoreCase))
+            {
+                string label = string.IsNullOrEmpty(cmd.Label) ? cmd.Identifier : cmd.Label;
+                var box = Check(label, null, _ext.Config.IsCommandBlocked(cmd.Identifier), "Command_" + cmd.Identifier);
+                box.Width = 220;
+                box.ToolTip = cmd.Identifier + (string.IsNullOrEmpty(cmd.Description) ? "" : ": " + cmd.Description);
+                string id = cmd.Identifier;
+                box.Checked += (s, e) => { _ext.Config.SetCommandBlocked(id, true); _ext.SaveConfig(); };
+                box.Unchecked += (s, e) => { _ext.Config.SetCommandBlocked(id, false); _ext.SaveConfig(); };
+                commandBoxes[id] = box;
+                commandList.Children.Add(box);
+            }
+            body.Children.Add(commandList);
             var resetBlocked = Link("Reset to defaults");
             resetBlocked.HorizontalAlignment = HorizontalAlignment.Left;
             resetBlocked.Click += (s, e) =>
             {
                 _ext.Config.BlockedCommands = McpSettings.DefaultBlockedCommands.ToList();
-                _blocked.Text = string.Join(", ", _ext.Config.BlockedCommands);
+                foreach (var kv in commandBoxes) kv.Value.IsChecked = _ext.Config.IsCommandBlocked(kv.Key);
                 _ext.SaveConfig();
             };
-            body.Children.Add(_blocked);
             body.Children.Add(resetBlocked);
 
             body.Children.Add(new TextBlock { Text = "ACTIVITY", Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(0, 14, 0, 6) });
@@ -164,36 +189,73 @@ namespace CairoDesktop.Mcp
 
         private void BuildToolList()
         {
-            foreach (var tool in _ext.Tools)
+            bool? group = null;
+            foreach (var tool in _ext.Tools.OrderBy(t => t.ReadOnly ? 0 : 1))
             {
-                var mode = new ComboBox { Width = 90, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 12, 0) };
-                foreach (ToolMode m in Enum.GetValues(typeof(ToolMode))) mode.Items.Add(m);
-                mode.SelectedItem = _ext.Config.GetMode(tool);
-                AutomationProperties.SetAutomationId(mode, "Tool_" + tool.Name);
-                var t = tool;
-                mode.SelectionChanged += (s, e) =>
+                if (group != tool.ReadOnly)
                 {
-                    if (mode.SelectedItem is ToolMode m) { _ext.Config.SetMode(t, m); _ext.SaveConfig(); }
-                };
-                _modeBoxes[tool.Name] = mode;
+                    group = tool.ReadOnly;
+                    _toolList.Children.Add(new TextBlock
+                    {
+                        Text = tool.ReadOnly ? "Reads only" : "Makes changes",
+                        FontWeight = FontWeights.SemiBold,
+                        Opacity = 0.8,
+                        Margin = new Thickness(0, _toolList.Children.Count == 0 ? 4 : 12, 0, 2),
+                    });
+                }
+                var t = tool;
+                var segment = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 14, 0) };
+                var buttons = new System.Collections.Generic.Dictionary<ToolMode, Button>();
+                foreach (ToolMode m in Enum.GetValues(typeof(ToolMode)))
+                {
+                    var mode = m;
+                    var b = new Button { Content = m.ToString(), MinWidth = 54, Margin = new Thickness(0, 0, 4, 0) };
+                    AutomationProperties.SetAutomationId(b, $"Tool_{tool.Name}_{m}");
+                    AutomationProperties.SetName(b, $"{tool.Title}: {m}");
+                    b.Click += (s, e) => { _ext.Config.SetMode(t, mode); _ext.SaveConfig(); Paint(); };
+                    buttons[m] = b;
+                    segment.Children.Add(b);
+                }
+                void Paint()
+                {
+                    var current = _ext.Config.GetMode(t);
+                    foreach (var kv in buttons)
+                    {
+                        kv.Value.Style = (Style)Resources[kv.Key == current ? "TmAccentButton" : "TmButton"];
+                        kv.Value.Padding = new Thickness(10, 4, 10, 4);
+                        kv.Value.Margin = new Thickness(0, 0, 4, 0);
+                    }
+                }
+                Paint();
+                _modeRefreshers[tool.Name] = Paint;
 
                 var text = new TextBlock
                 {
                     Inlines =
                     {
                         new Run(tool.Title) { FontWeight = FontWeights.SemiBold },
-                        new Run(tool.ReadOnly ? "   reads only" : "   makes changes") { Foreground = tool.ReadOnly ? Brushes.Gray : Brushes.DarkOrange },
                         new LineBreak(),
                         new Run(tool.Description) { FontSize = 12 },
                     },
                     TextWrapping = TextWrapping.Wrap,
                 };
-                var row = new DockPanel { Margin = new Thickness(0, 3, 0, 5) };
-                DockPanel.SetDock(mode, Dock.Left);
-                row.Children.Add(mode);
+                var row = new DockPanel { Margin = new Thickness(0, 4, 0, 6) };
+                DockPanel.SetDock(segment, Dock.Left);
+                row.Children.Add(segment);
                 row.Children.Add(text);
                 _toolList.Children.Add(row);
             }
+        }
+
+        private CheckBox Check(string title, string detail, bool isChecked, string automationId)
+        {
+            var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            text.Inlines.Add(new Run(title));
+            if (!string.IsNullOrEmpty(detail)) text.Inlines.Add(new Run("   " + detail) { FontSize = 12, Foreground = Brushes.Gray });
+            var box = new CheckBox { Content = text, IsChecked = isChecked, Margin = new Thickness(0, 2, 0, 2) };
+            box.SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
+            AutomationProperties.SetAutomationId(box, automationId);
+            return box;
         }
 
         private void Refresh()
@@ -206,9 +268,7 @@ namespace CairoDesktop.Mcp
                 ?? (running
                     ? "Only programs on this PC that have the token can connect. Copy a command below to connect Claude. Every call is logged to audit.log."
                     : "Turn the server on to let Claude (or any MCP client) on this PC use Cairo through the tools checked below.");
-            foreach (var tool in _ext.Tools)
-                if (_modeBoxes.TryGetValue(tool.Name, out var box) && !Equals(box.SelectedItem, _ext.Config.GetMode(tool)))
-                    box.SelectedItem = _ext.Config.GetMode(tool);
+            foreach (var paint in _modeRefreshers.Values) paint(); // e.g. after "Always allow" in a popup
             lock (_ext.Activity) _log.Text = string.Join(Environment.NewLine, _ext.Activity);
             _log.ScrollToEnd();
         }

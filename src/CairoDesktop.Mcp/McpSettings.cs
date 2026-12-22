@@ -23,8 +23,11 @@ namespace CairoDesktop.Mcp
         /// <summary>Pre-0.2 setting; read once and moved into <see cref="ToolModes"/>.</summary>
         public List<string> DisabledTools { get; set; }
 
-        /// <summary>Let set_setting change settings in <see cref="SensitiveSettings"/> too.</summary>
-        public bool AllowAllSettings { get; set; }
+        /// <summary>Protected settings the user unlocked for set_setting, one by one.</summary>
+        public List<string> AllowedSensitiveSettings { get; set; } = new List<string>();
+
+        /// <summary>Pre-0.2 switch that unlocked every protected setting; read once and moved into <see cref="AllowedSensitiveSettings"/>.</summary>
+        public bool? AllowAllSettings { get; set; }
 
         /// <summary>How long an Ask popup waits before it counts as Deny.</summary>
         public int ConfirmTimeoutSeconds { get; set; } = 60;
@@ -36,8 +39,41 @@ namespace CairoDesktop.Mcp
             "EnableMenuBar", "EnableWinKey", "ForceSoftwareRendering", "LogSeverity", "Language",
         };
 
+        public static bool IsSensitive(string name) =>
+            Array.Exists(SensitiveSettings, n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+
         public bool IsSettingAllowed(string name) =>
-            AllowAllSettings || !Array.Exists(SensitiveSettings, n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+            !IsSensitive(name) || AllowedSensitiveSettings.Exists(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+
+        public void SetSettingAllowed(string name, bool allowed)
+        {
+            AllowedSensitiveSettings.RemoveAll(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+            if (allowed) AllowedSensitiveSettings.Add(name);
+        }
+
+        /// <summary>Why each protected setting is protected, for the settings window.</summary>
+        public static string SensitiveReason(string name)
+        {
+            switch (name)
+            {
+                case "FileManager": return "the program Cairo runs to open folders";
+                case "DesktopDirectory": return "which folder the desktop shows";
+                case "CairoBackgroundImagePath":
+                case "CairoBackgroundVideoPath": return "a file path Cairo loads";
+                case "EnableMenuBar": return "turning it off hides this window's menu entry";
+                case "EnableWinKey": return "changes what the Windows key does";
+                case "ForceSoftwareRendering": return "needs a restart; can make Cairo slow";
+                case "LogSeverity": return "controls what Cairo logs";
+                case "Language": return "changes Cairo's language";
+                default: return "";
+            }
+        }
+
+        public void SetCommandBlocked(string identifier, bool blocked)
+        {
+            BlockedCommands.RemoveAll(c => string.Equals(c, identifier, StringComparison.OrdinalIgnoreCase));
+            if (blocked) BlockedCommands.Add(identifier);
+        }
 
         /// <summary>Cairo command identifiers invoke_command refuses. Defaults to commands that end the session,
         /// exit the shell or delete files.</summary>
@@ -90,6 +126,9 @@ namespace CairoDesktop.Mcp
                     }
                     if (s.ConfirmTimeoutSeconds < 5) s.ConfirmTimeoutSeconds = 60;
                     s.BlockedCommands ??= new List<string>(DefaultBlockedCommands);
+                    s.AllowedSensitiveSettings ??= new List<string>();
+                    if (s.AllowAllSettings == true) s.AllowedSensitiveSettings = new List<string>(SensitiveSettings);
+                    s.AllowAllSettings = null;
                     return s;
                 }
             }

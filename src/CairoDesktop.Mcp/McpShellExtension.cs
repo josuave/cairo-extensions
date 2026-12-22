@@ -31,6 +31,9 @@ namespace CairoDesktop.Mcp
         internal readonly List<string> Activity = new List<string>();
         internal event Action StateChanged;
 
+        /// <summary>Every command registered in Cairo, for the blocked-commands checklist.</summary>
+        internal IReadOnlyCollection<ICairoCommandInfo> CommandInfos => _commands.Commands;
+
         public McpShellExtension(ICairoApplication app, ICommandService commands, IThemeService themes, Settings settings,
             IAppGrabber appGrabber, ShellManagerService shellManager)
         {

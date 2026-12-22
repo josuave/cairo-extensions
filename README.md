@@ -65,9 +65,9 @@ Adds **MCP Server...** to the Cairo menu. It runs a [Model Context Protocol](htt
 
 ### Controls
 
-- **Off / Ask / Allow per tool.** *Off* hides the tool from clients. *Ask* shows a popup in Cairo with the exact arguments before each call (Deny is the default button and it auto-denies after 60 s; *Always allow this tool* switches it to Allow). Tools that only read default to Allow, tools that change things default to Ask.
-- **Blocked commands:** `invoke_command` refuses `ExitCairo, Restart, ShutDown, LogOff, Sleep, Hibernate, Lock, DeleteFile` by default. Edit the list in the window.
-- **Protected settings:** `set_setting` can't change `FileManager`, `DesktopDirectory`, background image/video paths, `EnableMenuBar`, `EnableWinKey`, `ForceSoftwareRendering`, `LogSeverity` or `Language` unless you tick *Allow all settings*. (`FileManager` is a program Cairo runs; hiding the menu bar would hide this window.)
+- **Off / Ask / Allow per tool**, as a three-button switch on each row, grouped into *Reads only* and *Makes changes*. *Set all* buttons: Read only, Ask before changes (default), Everything off. *Off* hides the tool from clients. *Ask* shows a popup in Cairo naming what will happen (e.g. "Window: Untitled - Notepad (Notepad.exe)") before each call; Deny is the highlighted default, it auto-denies after 60 s, and the popup doesn't take keyboard focus. *Always allow this tool* switches it to Allow.
+- **Blocked commands:** a checklist of every command Cairo has. `ExitCairo, Restart, ShutDown, LogOff, Sleep, Hibernate, Lock, DeleteFile` are ticked by default.
+- **Protected settings:** `set_setting` can't change `FileManager`, `DesktopDirectory`, background image/video paths, `EnableMenuBar`, `EnableWinKey`, `ForceSoftwareRendering`, `LogSeverity` or `Language` unless you tick that setting in the window. (`FileManager` is a program Cairo runs; hiding the menu bar would hide this window.)
 - `launch_app` only starts apps already in Cairo's Programs menu, never an arbitrary path.
 
 ### Security model
