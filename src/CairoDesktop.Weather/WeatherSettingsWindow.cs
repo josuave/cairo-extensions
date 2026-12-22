@@ -23,7 +23,7 @@ namespace CairoDesktop.Weather
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Dictionary<UnitMode, Button> _unitButtons = new Dictionary<UnitMode, Button>();
         private readonly Dictionary<BarMode, Button> _barButtons = new Dictionary<BarMode, Button>();
-        private ComboBox _speed, _transition, _refresh, _icon, _justify;
+        private ComboBox _speed, _transition, _refresh, _icon;
         private bool _syncing;
         private readonly StackPanel _cyclePanel = new StackPanel();
         private readonly WrapPanel _places = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -99,7 +99,7 @@ namespace CairoDesktop.Weather
                 bar.Children.Add(button);
             }
             options.Children.Add(bar);
-            _icon = Dropdown("IconPosition", new[] { Item("Left of the text", IconPosition.Left), Item("Right of the text", IconPosition.Right), Item("Hidden", IconPosition.Hidden) },
+            _icon = Dropdown("IconPosition", new[] { Item("Left", IconPosition.Left), Item("Right", IconPosition.Right), Item("None", IconPosition.Hidden) },
                 v => { _service.Settings.Icon = (IconPosition)v; _service.ApplyDisplaySettings(); });
             var iconRow = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
             iconRow.Children.Add(Inline("Icon"));
@@ -129,19 +129,6 @@ namespace CairoDesktop.Weather
             cycleRow.Children.Add(_transition);
             _cyclePanel.Children.Add(stats);
             _cyclePanel.Children.Add(cycleRow);
-            var steady = new CheckBox { Content = "Steady width (room for the widest stat, so nothing shifts)", IsChecked = _service.Settings.SteadyWidth, Margin = new Thickness(2, 2, 0, 0) };
-            steady.SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
-            steady.Checked += (s, e) => { _service.Settings.SteadyWidth = true; _justify.IsEnabled = true; _service.ApplyDisplaySettings(); };
-            steady.Unchecked += (s, e) => { _service.Settings.SteadyWidth = false; _justify.IsEnabled = false; _service.ApplyDisplaySettings(); };
-            AutomationProperties.SetAutomationId(steady, "SteadyWidth");
-            _cyclePanel.Children.Add(steady);
-            _justify = Dropdown("Justify", new[] { Item("Next to the icon", TextJustify.NextToIcon), Item("Left", TextJustify.Left), Item("Center", TextJustify.Center), Item("Right", TextJustify.Right) },
-                v => { _service.Settings.Justify = (TextJustify)v; _service.ApplyDisplaySettings(); });
-            _justify.IsEnabled = _service.Settings.SteadyWidth;
-            var justifyRow = new WrapPanel { Margin = new Thickness(22, 4, 0, 0) };
-            justifyRow.Children.Add(Inline("Justify text"));
-            justifyRow.Children.Add(_justify);
-            _cyclePanel.Children.Add(justifyRow);
             options.Children.Add(_cyclePanel);
 
             options.Children.Add(Label("REFRESH"));
@@ -322,7 +309,6 @@ namespace CairoDesktop.Weather
             Select(_transition, s.Transition);
             Select(_refresh, s.RefreshMinutes);
             Select(_icon, s.Icon);
-            Select(_justify, s.Justify);
             _syncing = false;
             _cyclePanel.Visibility = s.Bar == BarMode.Cycle ? Visibility.Visible : Visibility.Collapsed;
         }
