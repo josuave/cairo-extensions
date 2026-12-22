@@ -17,6 +17,9 @@ namespace CairoDesktop.Weather
 
     /// <summary>How Cycle mode moves from one stat to the next.</summary>
     /// Saved as a number, so new styles go on the end; <see cref="WeatherSettings.TransitionOrder"/> is the order shown.
+    /// <summary>Where the weather icon sits relative to the menu bar text.</summary>
+    public enum IconPosition { Left, Right, Hidden }
+
     public enum CycleTransition { Drift, Fade, Roll, Blur, None, Slide, Flip }
 
     public sealed class SavedPlace
@@ -43,6 +46,9 @@ namespace CairoDesktop.Weather
         public List<BarStat> CycleStats { get; set; }
         public int CycleSeconds { get; set; } = 6;
         public CycleTransition Transition { get; set; } = CycleTransition.Drift;
+        public IconPosition Icon { get; set; } = IconPosition.Left;
+        /// <summary>Cycle mode: reserve room for the widest stat so the item (and its icon) never moves.</summary>
+        public bool SteadyWidth { get; set; } = true;
         public int RefreshMinutes { get; set; } = 15;
         public List<SavedPlace> Places { get; set; } = new List<SavedPlace>();
 
@@ -92,6 +98,7 @@ namespace CairoDesktop.Weather
         {
             if (RefreshMinutes < 5) RefreshMinutes = 5;
             if (CycleSeconds < 2) CycleSeconds = 2;
+            if (!Enum.IsDefined(typeof(IconPosition), Icon)) Icon = IconPosition.Left;
             if (!Enum.IsDefined(typeof(CycleTransition), Transition)) Transition = CycleTransition.Drift;
             if (ShowConditions)
             {

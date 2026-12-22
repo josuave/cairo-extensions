@@ -23,7 +23,7 @@ namespace CairoDesktop.Weather
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Dictionary<UnitMode, Button> _unitButtons = new Dictionary<UnitMode, Button>();
         private readonly Dictionary<BarMode, Button> _barButtons = new Dictionary<BarMode, Button>();
-        private ComboBox _speed, _transition, _refresh;
+        private ComboBox _speed, _transition, _refresh, _icon;
         private bool _syncing;
         private readonly StackPanel _cyclePanel = new StackPanel();
         private readonly WrapPanel _places = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -99,6 +99,12 @@ namespace CairoDesktop.Weather
                 bar.Children.Add(button);
             }
             options.Children.Add(bar);
+            _icon = Dropdown("IconPosition", new[] { Item("Left of the text", IconPosition.Left), Item("Right of the text", IconPosition.Right), Item("Hidden", IconPosition.Hidden) },
+                v => { _service.Settings.Icon = (IconPosition)v; _service.ApplyDisplaySettings(); });
+            var iconRow = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+            iconRow.Children.Add(Inline("Icon"));
+            iconRow.Children.Add(_icon);
+            options.Children.Add(iconRow);
 
             // Shown only for Cycle: what to rotate through, and how fast.
             var stats = new WrapPanel { Margin = new Thickness(2, 4, 0, 4) };
@@ -123,6 +129,12 @@ namespace CairoDesktop.Weather
             cycleRow.Children.Add(_transition);
             _cyclePanel.Children.Add(stats);
             _cyclePanel.Children.Add(cycleRow);
+            var steady = new CheckBox { Content = "Steady width (room for the widest stat, so nothing shifts)", IsChecked = _service.Settings.SteadyWidth, Margin = new Thickness(2, 2, 0, 0) };
+            steady.SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
+            steady.Checked += (s, e) => { _service.Settings.SteadyWidth = true; _service.ApplyDisplaySettings(); };
+            steady.Unchecked += (s, e) => { _service.Settings.SteadyWidth = false; _service.ApplyDisplaySettings(); };
+            AutomationProperties.SetAutomationId(steady, "SteadyWidth");
+            _cyclePanel.Children.Add(steady);
             options.Children.Add(_cyclePanel);
 
             options.Children.Add(Label("REFRESH"));
@@ -302,6 +314,7 @@ namespace CairoDesktop.Weather
             Select(_speed, s.CycleSeconds);
             Select(_transition, s.Transition);
             Select(_refresh, s.RefreshMinutes);
+            Select(_icon, s.Icon);
             _syncing = false;
             _cyclePanel.Visibility = s.Bar == BarMode.Cycle ? Visibility.Visible : Visibility.Collapsed;
         }
