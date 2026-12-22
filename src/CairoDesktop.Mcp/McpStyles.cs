@@ -74,8 +74,32 @@ namespace CairoDesktop.Mcp
                 // DWMWA_USE_IMMERSIVE_DARK_MODE is 20 on Windows 10 20H1+ and 11, 19 on older Windows 10.
                 if (DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)) != 0)
                     DwmSetWindowAttribute(hwnd, 19, ref on, sizeof(int));
+
+                // Windows 11: paint the caption in the theme's menu bar color, so the "accent color on title
+                // bars" Windows setting doesn't turn it red/blue. Ignored on Windows 10.
+                if (ThemeColor(window, "MenuBarBackground") is System.Windows.Media.Color c)
+                {
+                    int colorRef = c.R | (c.G << 8) | (c.B << 16); // COLORREF is 0x00BBGGRR
+                    DwmSetWindowAttribute(hwnd, 35, ref colorRef, sizeof(int)); // DWMWA_CAPTION_COLOR
+                    if (ThemeColor(window, "MenuItemForeground") is System.Windows.Media.Color t)
+                    {
+                        int textRef = t.R | (t.G << 8) | (t.B << 16);
+                        DwmSetWindowAttribute(hwnd, 36, ref textRef, sizeof(int)); // DWMWA_TEXT_COLOR
+                    }
+                }
             }
             catch { /* older Windows: keep the default title bar */ }
+        }
+
+        private static System.Windows.Media.Color? ThemeColor(Window window, string key)
+        {
+            switch (window.TryFindResource(key))
+            {
+                case System.Windows.Media.SolidColorBrush b: return b.Color;
+                case System.Windows.Media.GradientBrush g when g.GradientStops.Count > 0: return g.GradientStops[0].Color;
+                case System.Windows.Media.Color c: return c;
+                default: return null;
+            }
         }
 
         [DllImport("dwmapi.dll")]

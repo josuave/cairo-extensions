@@ -181,8 +181,12 @@ namespace CairoDesktop.Mcp
             body.Children.Add(resetBlocked);
 
             body.Children.Add(new TextBlock { Text = "ACTIVITY", Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(0, 14, 0, 6) });
-            _log.Style = (Style)Resources["TmTextBox"];
-            _log.VerticalContentAlignment = VerticalAlignment.Top;
+            // Not TmTextBox: its template centers the text vertically, which suits one-line inputs only.
+            _log.Background = Brushes.Transparent;
+            _log.BorderThickness = new Thickness(1);
+            _log.Padding = new Thickness(6, 4, 6, 4);
+            _log.SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
+            _log.SetResourceReference(Control.BorderBrushProperty, "MenuTopBorderBrush");
             body.Children.Add(_log);
 
             var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
