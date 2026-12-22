@@ -51,6 +51,24 @@ namespace CairoDesktop.Mcp
             if (allowed) AllowedSensitiveSettings.Add(name);
         }
 
+        /// <summary>Plain name of a protected setting, for the settings window.</summary>
+        public static string SensitiveLabel(string name)
+        {
+            switch (name)
+            {
+                case "FileManager": return "File manager";
+                case "DesktopDirectory": return "Desktop folder";
+                case "CairoBackgroundImagePath": return "Background image";
+                case "CairoBackgroundVideoPath": return "Background video";
+                case "EnableMenuBar": return "Show menu bar";
+                case "EnableWinKey": return "Windows key opens Cairo menu";
+                case "ForceSoftwareRendering": return "Software rendering";
+                case "LogSeverity": return "Log level";
+                case "Language": return "Language";
+                default: return name;
+            }
+        }
+
         /// <summary>Why each protected setting is protected, for the settings window.</summary>
         public static string SensitiveReason(string name)
         {

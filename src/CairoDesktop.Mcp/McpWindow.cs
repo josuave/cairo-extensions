@@ -135,7 +135,7 @@ namespace CairoDesktop.Mcp
             body.Children.Add(new TextBlock { Text = "Change a Cairo setting can't touch these unless you tick them.", Opacity = 0.7, Margin = new Thickness(0, 0, 0, 6) });
             foreach (string name in McpSettings.SensitiveSettings)
             {
-                var box = Check(name, McpSettings.SensitiveReason(name), _ext.Config.IsSettingAllowed(name), "Setting_" + name);
+                var box = Check(McpSettings.SensitiveLabel(name), McpSettings.SensitiveReason(name) + "  (" + name + ")", _ext.Config.IsSettingAllowed(name), "Setting_" + name);
                 string n = name;
                 box.Checked += (s, e) => { _ext.Config.SetSettingAllowed(n, true); _ext.SaveConfig(); };
                 box.Unchecked += (s, e) => { _ext.Config.SetSettingAllowed(n, false); _ext.SaveConfig(); };
@@ -146,9 +146,18 @@ namespace CairoDesktop.Mcp
             body.Children.Add(new TextBlock { Text = "BLOCKED COMMANDS", Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(0, 14, 0, 0) });
             body.Children.Add(new TextBlock { Text = "Run a Cairo command refuses the ticked commands.", Opacity = 0.7, Margin = new Thickness(0, 0, 0, 6) });
             var commandBoxes = new System.Collections.Generic.Dictionary<string, CheckBox>(StringComparer.OrdinalIgnoreCase);
-            var commandList = new WrapPanel();
-            foreach (var cmd in _ext.CommandInfos.OrderBy(c => string.IsNullOrEmpty(c.Label) ? c.Identifier : c.Label, StringComparer.OrdinalIgnoreCase))
+            var sortedCommands = _ext.CommandInfos.OrderBy(c => string.IsNullOrEmpty(c.Label) ? c.Identifier : c.Label, StringComparer.OrdinalIgnoreCase).ToList();
+            const int columns = 3;
+            int perColumn = (sortedCommands.Count + columns - 1) / columns;
+            var commandList = new StackPanel { Orientation = Orientation.Horizontal };
+            StackPanel column = null;
+            foreach (var cmd in sortedCommands)
             {
+                if (column == null || column.Children.Count >= perColumn)
+                {
+                    column = new StackPanel();
+                    commandList.Children.Add(column);
+                }
                 string label = string.IsNullOrEmpty(cmd.Label) ? cmd.Identifier : cmd.Label;
                 var box = Check(label, null, _ext.Config.IsCommandBlocked(cmd.Identifier), "Command_" + cmd.Identifier);
                 box.Width = 220;
@@ -157,11 +166,12 @@ namespace CairoDesktop.Mcp
                 box.Checked += (s, e) => { _ext.Config.SetCommandBlocked(id, true); _ext.SaveConfig(); };
                 box.Unchecked += (s, e) => { _ext.Config.SetCommandBlocked(id, false); _ext.SaveConfig(); };
                 commandBoxes[id] = box;
-                commandList.Children.Add(box);
+                column.Children.Add(box);
             }
             body.Children.Add(commandList);
             var resetBlocked = Link("Reset to defaults");
             resetBlocked.HorizontalAlignment = HorizontalAlignment.Left;
+            resetBlocked.Padding = new Thickness(0, 4, 8, 4);
             resetBlocked.Click += (s, e) =>
             {
                 _ext.Config.BlockedCommands = McpSettings.DefaultBlockedCommands.ToList();
@@ -171,6 +181,8 @@ namespace CairoDesktop.Mcp
             body.Children.Add(resetBlocked);
 
             body.Children.Add(new TextBlock { Text = "ACTIVITY", Style = (Style)Resources["TmSectionLabel"], Margin = new Thickness(0, 14, 0, 6) });
+            _log.Style = (Style)Resources["TmTextBox"];
+            _log.VerticalContentAlignment = VerticalAlignment.Top;
             body.Children.Add(_log);
 
             var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
