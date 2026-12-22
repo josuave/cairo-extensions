@@ -21,6 +21,10 @@ namespace CairoDesktop.Mcp.Tests
                     args => new { text = Schema.GetString(args, "text") }),
                 new McpTool("fail", "Fail", "Always fails.", null, false, false, _ => throw new McpToolException("nope")),
                 new McpTool("crash", "Crash", "Throws.", null, false, true, _ => throw new System.InvalidOperationException("boom")),
+                new McpTool("guarded", "Guarded", "Refused by its precheck.", null, false, false, _ => "ran")
+                {
+                    Precheck = _ => throw new McpToolException("blocked"),
+                },
             };
             _protocol = new McpProtocol(() => tools, n => !_disabled.Contains(n), "1.2.3",
                 (tool, args) => { _asked.Add(tool.Name); return _approveAnswer; });
@@ -60,7 +64,7 @@ namespace CairoDesktop.Mcp.Tests
             _disabled.Add("fail");
             var tools = Call("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}").GetProperty("result").GetProperty("tools");
             var names = tools.EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList();
-            Assert.Equal(new[] { "echo", "crash" }, names);
+            Assert.Equal(new[] { "echo", "crash", "guarded" }, names);
             var echo = tools[0];
             Assert.Equal("object", echo.GetProperty("inputSchema").GetProperty("type").GetString());
             Assert.True(echo.GetProperty("annotations").GetProperty("readOnlyHint").GetBoolean());
@@ -130,6 +134,16 @@ namespace CairoDesktop.Mcp.Tests
             Assert.True(_calls[0].ok);
             Assert.False(_calls[1].ok);
             Assert.Equal("nope", _calls[1].text);
+        }
+    
+
+        [Fact]
+        public void Precheck_RefusesBeforeAskingTheUser()
+        {
+            var result = Call("{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"guarded\"}}").GetProperty("result");
+            Assert.True(result.GetProperty("isError").GetBoolean());
+            Assert.Equal("blocked", result.GetProperty("content")[0].GetProperty("text").GetString());
+            Assert.Empty(_asked);
         }
     }
 }

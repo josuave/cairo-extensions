@@ -39,7 +39,7 @@ namespace CairoDesktop.Mcp
             McpTool Tool(string name, string title, string description, JsonObject schema, bool readOnly, bool destructive, Func<JsonElement, object> handler) =>
                 new McpTool(name, title, description, schema, readOnly, destructive, args => onUiThread(() => handler(args)));
 
-            return new List<McpTool>
+            var tools = new List<McpTool>
             {
                 Tool("get_cairo_info", "Get Cairo info",
                     "Cairo Desktop's version, .NET runtime, current theme and loaded shell extensions.",
@@ -164,6 +164,46 @@ namespace CairoDesktop.Mcp
             .Concat(WindowTools(ctx, Tool))
             .Concat(AppTools(ctx, Tool))
             .ToList();
+
+            // Refuse blocked commands and protected settings before any Ask popup.
+            ICairoCommandInfo CheckCommand(JsonElement args)
+            {
+                string id = Schema.GetString(args, "identifier");
+                var info = commands.Commands.FirstOrDefault(c => string.Equals(c.Identifier, id, StringComparison.OrdinalIgnoreCase))
+                           ?? throw new McpToolException($"No command '{id}'. Call list_commands to see what exists.");
+                if (mcpSettings().IsCommandBlocked(info.Identifier))
+                    throw new McpToolException($"'{info.Identifier}' is blocked for MCP. The user can unblock it in Cairo's MCP Server window.");
+                return info;
+            }
+            void CheckSetting(JsonElement args)
+            {
+                string name = Schema.GetString(args, "name");
+                var prop = SettingProperties().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
+                           ?? throw new McpToolException($"No setting '{name}'. Call get_settings to see them.");
+                if (!IsSettable(prop))
+                    throw new McpToolException($"'{prop.Name}' ({TypeName(prop.PropertyType)}) can't be set through MCP.");
+                if (!mcpSettings().IsSettingAllowed(prop.Name))
+                    throw new McpToolException($"'{prop.Name}' is protected. The user can allow it under Protected settings in Cairo's MCP Server window.");
+            }
+            var invoke = tools.First(t => t.Name == "invoke_command");
+            invoke.Precheck = args => onUiThread(() => CheckCommand(args));
+            invoke.Describe = args =>
+            {
+                var info = commands.Commands.FirstOrDefault(c => string.Equals(c.Identifier, Schema.GetString(args, "identifier", required: false), StringComparison.OrdinalIgnoreCase));
+                return info == null ? null : "Command: " + (string.IsNullOrEmpty(info.Label) ? info.Identifier : info.Label);
+            };
+            var setSetting = tools.First(t => t.Name == "set_setting");
+            setSetting.Precheck = args => onUiThread(() => { CheckSetting(args); return null; });
+            setSetting.Describe = args => $"Setting: {Schema.GetString(args, "name", required: false)} = {Schema.GetString(args, "value", required: false)}";
+            var setTheme = tools.First(t => t.Name == "set_theme");
+            setTheme.Precheck = args => onUiThread(() =>
+            {
+                string name = Schema.GetString(args, "theme");
+                return themes.GetThemes().FirstOrDefault(t => string.Equals(t, name, StringComparison.OrdinalIgnoreCase))
+                       ?? throw new McpToolException($"No theme '{name}'. Call list_themes to see what's installed.");
+            });
+            setTheme.Describe = args => "Theme: " + Schema.GetString(args, "theme", required: false);
+            return tools;
         }
 
         internal delegate McpTool ToolFactory(string name, string title, string description, JsonObject schema, bool readOnly, bool destructive, Func<JsonElement, object> handler);

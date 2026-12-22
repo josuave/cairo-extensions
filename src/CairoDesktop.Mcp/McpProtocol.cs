@@ -131,6 +131,7 @@ namespace CairoDesktop.Mcp
             bool ok = false;
             try
             {
+                tool.Precheck?.Invoke(args);
                 if (_approve != null && !_approve(tool, args))
                     throw new McpToolException("The user declined this action in Cairo.");
                 object value = tool.Handler(args);

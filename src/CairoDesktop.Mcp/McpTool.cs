@@ -31,6 +31,10 @@ namespace CairoDesktop.Mcp
         /// <summary>Optional plain-language summary of a call for the confirm popup, e.g. the window's title
         /// instead of its handle. Runs on Cairo's UI thread.</summary>
         public Func<JsonElement, string> Describe { get; set; }
+
+        /// <summary>Optional check that runs before the user is asked (e.g. "command is blocked"), so a call
+        /// that would be refused anyway never shows a popup. Throw <see cref="McpToolException"/> to refuse.</summary>
+        public Action<JsonElement> Precheck { get; set; }
     }
 
     /// <summary>A tool failure reported back to the model as a tool result with isError=true.</summary>
