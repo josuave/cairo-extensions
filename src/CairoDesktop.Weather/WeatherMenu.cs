@@ -343,8 +343,14 @@ namespace CairoDesktop.Weather
                 _header.Children.Insert(right ? 1 : 0, _headerIcon);
             }
             _headerIcon.Margin = right ? new Thickness(5, 0, 0, 0) : new Thickness(0, 0, 5, 0);
-            // Text hugs the icon, so the free space in a steady box falls on the far side.
-            _headerText.HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            // Justify: by default the text hugs the icon, so the free space in a steady box falls on the far side.
+            switch (_service.Settings.Justify)
+            {
+                case TextJustify.Left: _headerText.HorizontalAlignment = HorizontalAlignment.Left; break;
+                case TextJustify.Center: _headerText.HorizontalAlignment = HorizontalAlignment.Center; break;
+                case TextJustify.Right: _headerText.HorizontalAlignment = HorizontalAlignment.Right; break;
+                default: _headerText.HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left; break;
+            }
             _clip.MinWidth = steady == null ? 0 : Math.Ceiling(steady.Max(MeasureText));
         }
 

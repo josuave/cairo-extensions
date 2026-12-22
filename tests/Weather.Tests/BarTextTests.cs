@@ -109,6 +109,7 @@ public class WeatherSettingsTests
             Assert.Equal(CycleTransition.Drift, s.Transition);
             Assert.Equal(IconPosition.Left, s.Icon);
             Assert.True(s.SteadyWidth);
+            Assert.Equal(TextJustify.NextToIcon, s.Justify);
             Assert.Equal(WeatherSettings.DefaultCycle, s.CycleStats);
             Assert.Single(s.Places);
             Assert.Equal("Boston", s.Places[0].Name);
