@@ -122,7 +122,10 @@ namespace CairoDesktop.Mcp
             string name = nameEl.GetString();
             var tool = _tools().FirstOrDefault(t => t.Name == name);
             if (tool == null || !_isEnabled(name))
+            {
+                try { ToolCalled?.Invoke(name, "", false, tool == null ? "unknown tool" : "refused: tool is Off"); } catch { }
                 throw new McpProtocolException(-32602, $"Unknown or disabled tool: {name}");
+            }
 
             JsonElement args = prms.TryGetProperty("arguments", out var a) ? a : EmptyArgs;
 
