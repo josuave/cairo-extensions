@@ -21,6 +21,10 @@ namespace CairoDesktop.Weather
         public string Error { get; private set; }
 
         public event EventHandler Changed;
+        /// <summary>Asks every menu bar to play one cycle transition now (after picking a transition style).</summary>
+        public event EventHandler TransitionPreview;
+
+        public void PreviewTransition() => TransitionPreview?.Invoke(this, EventArgs.Empty);
 
         public WeatherService(WeatherSettings settings)
         {
@@ -142,6 +146,7 @@ namespace CairoDesktop.Weather
             _cts?.Cancel();
             _client.Dispose();
             Changed = null;
+            TransitionPreview = null;
         }
     }
 }

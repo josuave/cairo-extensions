@@ -152,4 +152,31 @@ public class WeatherSettingsTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public void TransitionsShowDriftFirstNoneLastAndKeepSavedNumbers()
+    {
+        var order = WeatherSettings.TransitionOrder;
+        Assert.Equal(CycleTransition.Drift, order.First());
+        Assert.Equal(CycleTransition.None, order.Last());
+        Assert.Equal(Enum.GetValues(typeof(CycleTransition)).Length, order.Distinct().Count());
+        // Settings files store the number: styles that shipped first must keep theirs.
+        Assert.Equal(0, (int)CycleTransition.Drift);
+        Assert.Equal(1, (int)CycleTransition.Fade);
+        Assert.Equal(2, (int)CycleTransition.Roll);
+        Assert.Equal(3, (int)CycleTransition.Blur);
+        Assert.Equal(4, (int)CycleTransition.None);
+    }
+
+    [Fact]
+    public void UnknownTransitionFallsBackToDrift()
+    {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            File.WriteAllText(path, "{ \"Transition\": 42 }");
+            Assert.Equal(CycleTransition.Drift, WeatherSettings.Load(path).Transition);
+        }
+        finally { File.Delete(path); }
+    }
 }

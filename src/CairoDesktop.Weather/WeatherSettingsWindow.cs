@@ -125,9 +125,9 @@ namespace CairoDesktop.Weather
             }
             var transition = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
             transition.Children.Add(new TextBlock { Text = "Transition", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0), Opacity = 0.8 });
-            foreach (CycleTransition t in (CycleTransition[])Enum.GetValues(typeof(CycleTransition)))
+            foreach (CycleTransition t in WeatherSettings.TransitionOrder)
             {
-                var button = new Button { Content = t == CycleTransition.Drift ? "Drift (default)" : t.ToString(), Margin = new Thickness(0, 0, 6, 6) };
+                var button = new Button { Content = t.ToString(), Margin = new Thickness(0, 0, 6, 6), ToolTip = TransitionHint(t) };
                 button.Click += (s, e) => SetTransition(t);
                 AutomationProperties.SetAutomationId(button, "Transition" + t);
                 _transitionButtons[t] = button;
@@ -289,6 +289,21 @@ namespace CairoDesktop.Weather
             _service.Settings.Transition = t;
             UpdateOptionButtons();
             _service.ApplyDisplaySettings();
+            _service.PreviewTransition(); // play it once in the menu bar right away
+        }
+
+        private static string TransitionHint(CycleTransition t)
+        {
+            switch (t)
+            {
+                case CycleTransition.Drift: return "Default: fades out drifting up, fades in rising into place";
+                case CycleTransition.Fade: return "A plain crossfade";
+                case CycleTransition.Slide: return "Slides out to the left, in from the right";
+                case CycleTransition.Roll: return "Rolls up like a ticker";
+                case CycleTransition.Flip: return "Flips over like a card";
+                case CycleTransition.Blur: return "Blurs out and sharpens back in";
+                default: return "Switches instantly";
+            }
         }
 
         private void SetRefresh(int minutes)

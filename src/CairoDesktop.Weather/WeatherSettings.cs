@@ -16,7 +16,8 @@ namespace CairoDesktop.Weather
     public enum BarStat { Temperature, Conditions, FeelsLike, HighLow, Humidity, Wind, Rain, UV, AirQuality }
 
     /// <summary>How Cycle mode moves from one stat to the next.</summary>
-    public enum CycleTransition { Drift, Fade, Roll, Blur, None }
+    /// Saved as a number, so new styles go on the end; <see cref="WeatherSettings.TransitionOrder"/> is the order shown.
+    public enum CycleTransition { Drift, Fade, Roll, Blur, None, Slide, Flip }
 
     public sealed class SavedPlace
     {
@@ -46,6 +47,11 @@ namespace CairoDesktop.Weather
         public List<SavedPlace> Places { get; set; } = new List<SavedPlace>();
 
         public const int MaxPlaces = 8;
+        public static readonly CycleTransition[] TransitionOrder =
+        {
+            CycleTransition.Drift, CycleTransition.Fade, CycleTransition.Slide, CycleTransition.Roll,
+            CycleTransition.Flip, CycleTransition.Blur, CycleTransition.None,
+        };
         public static readonly int[] RefreshChoices = { 5, 10, 15, 30, 60 };
         public static readonly BarStat[] DefaultCycle = { BarStat.Temperature, BarStat.FeelsLike, BarStat.HighLow, BarStat.Rain, BarStat.Wind };
 
