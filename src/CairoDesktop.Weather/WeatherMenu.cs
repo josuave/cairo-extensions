@@ -288,7 +288,7 @@ namespace CairoDesktop.Weather
         {
             Forecast f = _service.Forecast;
             ResetTransition();
-            ApplyLayout(null);
+            ApplyLayout();
             _headerText.Opacity = 1;
             if (f == null || _service.State == WeatherState.NoLocation) _cycle.Stop();
             switch (_service.State)
@@ -317,7 +317,7 @@ namespace CairoDesktop.Weather
                 List<string> texts = BarText.Cycle(settings.CycleStats, f);
                 if (!texts.SequenceEqual(_cycleTexts)) { _cycleTexts = texts; if (_cycleIndex >= texts.Count) _cycleIndex = 0; }
                 _headerText.Text = _cycleTexts[_cycleIndex];
-                ApplyLayout(_cycleTexts.Count > 1 ? _cycleTexts : null);
+                ApplyLayout();
                 _cycle.Interval = TimeSpan.FromSeconds(settings.CycleSeconds);
                 if (_cycleTexts.Count > 1) { if (!_cycle.IsEnabled) _cycle.Start(); }
                 else _cycle.Stop();
@@ -331,8 +331,8 @@ namespace CairoDesktop.Weather
             _root.ToolTip = _service.Settings.LocationName + ": " + desc + ", " + Format.Temp(f.Temperature) + f.TempUnit.TrimStart('°');
         }
 
-        /// <summary>Icon side, and in Cycle mode a fixed text box as wide as the widest stat, so the item never moves.</summary>
-        private void ApplyLayout(List<string> steady)
+        /// <summary>Icon side. The item grows to the left, so with the icon on the right it stays pinned while the text changes width.</summary>
+        private void ApplyLayout()
         {
             IconPosition pos = _service.Settings.Icon;
             _headerIcon.Visibility = pos == IconPosition.Hidden ? Visibility.Collapsed : Visibility.Visible;
@@ -343,12 +343,11 @@ namespace CairoDesktop.Weather
                 _header.Children.Insert(right ? 1 : 0, _headerIcon);
             }
             _headerIcon.Margin = right ? new Thickness(5, 0, 0, 0) : new Thickness(0, 0, 5, 0);
-            // The text hugs the icon (centered when there is none), so spare room in the cycle box falls on the far side.
+            // The text hugs the icon (centered when there is none).
             _headerText.HorizontalAlignment = pos == IconPosition.Hidden ? HorizontalAlignment.Center : right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             // Align the letters the same way, so the text doesn't slide while its box resizes mid-transition.
             HorizontalAlignment h = _headerText.HorizontalAlignment;
             _headerText.TextAlignment = h == HorizontalAlignment.Right ? TextAlignment.Right : h == HorizontalAlignment.Center ? TextAlignment.Center : TextAlignment.Left;
-            _clip.MinWidth = steady == null ? 0 : Math.Ceiling(steady.Max(MeasureText));
         }
 
         // ---------- dropdown card ----------

@@ -29,9 +29,9 @@ public class BarTextTests
         Assert.Equal("35°", BarText.For(BarStat.Temperature, f));
         Assert.Equal("Cloudy  35°", BarText.For(BarStat.Conditions, f));
         Assert.Equal("Feels 28°", BarText.For(BarStat.FeelsLike, f));
-        Assert.Equal("H 41°  L 30°", BarText.For(BarStat.HighLow, f));
-        Assert.Equal("Humidity 71%", BarText.For(BarStat.Humidity, f));
-        Assert.Equal("Wind 9 mph NW", BarText.For(BarStat.Wind, f));
+        Assert.Equal("41° / 30°", BarText.For(BarStat.HighLow, f));
+        Assert.Equal("Hum 71%", BarText.For(BarStat.Humidity, f));
+        Assert.Equal("9 mph NW", BarText.For(BarStat.Wind, f));
         Assert.Equal("Rain 40%", BarText.For(BarStat.Rain, f));
         Assert.Equal("UV 3", BarText.For(BarStat.UV, f));
         Assert.Equal("AQI 42", BarText.For(BarStat.AirQuality, f));
@@ -107,7 +107,7 @@ public class WeatherSettingsTests
             Assert.False(s.ShowConditions);
             Assert.Equal(5, s.RefreshMinutes);
             Assert.Equal(CycleTransition.Drift, s.Transition);
-            Assert.Equal(IconPosition.Left, s.Icon);
+            Assert.Equal(IconPosition.Right, s.Icon);
             Assert.Equal(WeatherSettings.DefaultCycle, s.CycleStats);
             Assert.Single(s.Places);
             Assert.Equal("Boston", s.Places[0].Name);

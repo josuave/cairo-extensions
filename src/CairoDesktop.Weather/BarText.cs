@@ -11,7 +11,7 @@ namespace CairoDesktop.Weather
         public static DayPoint Today(Forecast f) =>
             f.Days.FirstOrDefault(d => d.Date == f.Time.Date) ?? f.Days.FirstOrDefault();
 
-        /// <summary>The menu bar text for one stat, or null when the forecast has no value for it.</summary>
+        /// <summary>The menu bar text for one stat (kept short so cycling barely changes the width), or null when the forecast has no value for it.</summary>
         public static string For(BarStat stat, Forecast f)
         {
             DayPoint today = Today(f);
@@ -20,9 +20,9 @@ namespace CairoDesktop.Weather
                 case BarStat.Temperature: return Format.Temp(f.Temperature);
                 case BarStat.Conditions: return WeatherCodes.Describe(f.Code) + "  " + Format.Temp(f.Temperature);
                 case BarStat.FeelsLike: return "Feels " + Format.Temp(f.FeelsLike);
-                case BarStat.HighLow: return today == null ? null : "H " + Format.Temp(today.High) + "  L " + Format.Temp(today.Low);
-                case BarStat.Humidity: return "Humidity " + Math.Round(f.Humidity).ToString("0", CultureInfo.CurrentCulture) + "%";
-                case BarStat.Wind: return "Wind " + Format.Wind(f);
+                case BarStat.HighLow: return today == null ? null : Format.Temp(today.High) + " / " + Format.Temp(today.Low);
+                case BarStat.Humidity: return "Hum " + Math.Round(f.Humidity).ToString("0", CultureInfo.CurrentCulture) + "%";
+                case BarStat.Wind: return Format.Wind(f);
                 case BarStat.Rain: return today?.PrecipChance == null ? null : "Rain " + today.PrecipChance + "%";
                 case BarStat.UV: return f.UvIndex == null || !f.IsDay ? null : "UV " + Uv(f.UvIndex.Value);
                 case BarStat.AirQuality: return f.AirQuality == null ? null : "AQI " + f.AirQuality;

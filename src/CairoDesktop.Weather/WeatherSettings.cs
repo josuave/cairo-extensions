@@ -46,7 +46,7 @@ namespace CairoDesktop.Weather
         public List<BarStat> CycleStats { get; set; }
         public int CycleSeconds { get; set; } = 6;
         public CycleTransition Transition { get; set; } = CycleTransition.Drift;
-        public IconPosition Icon { get; set; } = IconPosition.Left;
+        public IconPosition Icon { get; set; } = IconPosition.Right; // right: pinned next to the tray, text grows left
         public int RefreshMinutes { get; set; } = 15;
         public List<SavedPlace> Places { get; set; } = new List<SavedPlace>();
 
@@ -96,7 +96,7 @@ namespace CairoDesktop.Weather
         {
             if (RefreshMinutes < 5) RefreshMinutes = 5;
             if (CycleSeconds < 2) CycleSeconds = 2;
-            if (!Enum.IsDefined(typeof(IconPosition), Icon)) Icon = IconPosition.Left;
+            if (!Enum.IsDefined(typeof(IconPosition), Icon)) Icon = IconPosition.Right;
             if (!Enum.IsDefined(typeof(CycleTransition), Transition)) Transition = CycleTransition.Drift;
             if (ShowConditions)
             {
