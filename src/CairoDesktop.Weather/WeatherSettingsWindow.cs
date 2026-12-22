@@ -23,9 +23,8 @@ namespace CairoDesktop.Weather
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Dictionary<UnitMode, Button> _unitButtons = new Dictionary<UnitMode, Button>();
         private readonly Dictionary<BarMode, Button> _barButtons = new Dictionary<BarMode, Button>();
-        private readonly Dictionary<CycleTransition, Button> _transitionButtons = new Dictionary<CycleTransition, Button>();
-        private readonly Dictionary<int, Button> _speedButtons = new Dictionary<int, Button>();
-        private readonly Dictionary<int, Button> _refreshButtons = new Dictionary<int, Button>();
+        private ComboBox _speed, _transition, _refresh;
+        private bool _syncing;
         private readonly StackPanel _cyclePanel = new StackPanel();
         private readonly WrapPanel _places = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         private readonly Button _searchButton;
@@ -36,7 +35,7 @@ namespace CairoDesktop.Weather
 
             Title = "Cairo Weather";
             Width = 560;
-            Height = 820;
+            Height = 740;
             MinWidth = 460;
             MinHeight = 620;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -114,41 +113,23 @@ namespace CairoDesktop.Weather
                 AutomationProperties.SetAutomationId(check, "Cycle" + stat);
                 stats.Children.Add(check);
             }
-            var speed = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
-            speed.Children.Add(new TextBlock { Text = "Every", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0), Opacity = 0.8 });
-            foreach (int sec in new[] { 3, 6, 10, 20 })
-            {
-                var button = new Button { Content = sec + " s" };
-                button.Click += (s, e) => SetCycleSeconds(sec);
-                _speedButtons[sec] = button;
-                speed.Children.Add(button);
-            }
-            var transition = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-            transition.Children.Add(new TextBlock { Text = "Transition", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0), Opacity = 0.8 });
-            foreach (CycleTransition t in WeatherSettings.TransitionOrder)
-            {
-                var button = new Button { Content = t.ToString(), Margin = new Thickness(0, 0, 6, 6), ToolTip = TransitionHint(t) };
-                button.Click += (s, e) => SetTransition(t);
-                AutomationProperties.SetAutomationId(button, "Transition" + t);
-                _transitionButtons[t] = button;
-                transition.Children.Add(button);
-            }
+            // Speed and transition: dropdowns (too many choices for a button row).
+            _speed = Dropdown("CycleSeconds", new[] { 3, 6, 10, 20 }.Select(sec => Item(sec + " seconds", sec)), v => SetCycleSeconds((int)v));
+            _transition = Dropdown("Transition", WeatherSettings.TransitionOrder.Select(t => Item(t == CycleTransition.Drift ? "Drift (default)" : t.ToString(), t, TransitionHint(t))), v => SetTransition((CycleTransition)v));
+            var cycleRow = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            cycleRow.Children.Add(Inline("Every"));
+            cycleRow.Children.Add(_speed);
+            cycleRow.Children.Add(Inline("Transition"));
+            cycleRow.Children.Add(_transition);
             _cyclePanel.Children.Add(stats);
-            _cyclePanel.Children.Add(speed);
-            _cyclePanel.Children.Add(transition);
+            _cyclePanel.Children.Add(cycleRow);
             options.Children.Add(_cyclePanel);
 
             options.Children.Add(Label("REFRESH"));
-            var refresh = new WrapPanel();
-            foreach (int min in WeatherSettings.RefreshChoices)
-            {
-                var button = new Button { Content = min < 60 ? min + " min" : "1 hour" };
-                button.Click += (s, e) => SetRefresh(min);
-                AutomationProperties.SetAutomationId(button, "Refresh" + min);
-                _refreshButtons[min] = button;
-                refresh.Children.Add(button);
-            }
-            options.Children.Add(refresh);
+            _refresh = Dropdown("Refresh", WeatherSettings.RefreshChoices.Select(min => Item(min < 60 ? "Every " + min + " minutes" : "Every hour", min)), v => SetRefresh((int)v));
+            _refresh.HorizontalAlignment = HorizontalAlignment.Left;
+            _refresh.MinWidth = 180;
+            options.Children.Add(_refresh);
             DockPanel.SetDock(options, Dock.Bottom);
 
             // ---- location search ----
@@ -317,11 +298,42 @@ namespace CairoDesktop.Weather
         {
             WeatherSettings s = _service.Settings;
             foreach (var kv in _barButtons) kv.Value.Style = Pick(kv.Key == s.Bar);
-            foreach (var kv in _speedButtons) kv.Value.Style = Pick(kv.Key == s.CycleSeconds);
-            foreach (var kv in _transitionButtons) kv.Value.Style = Pick(kv.Key == s.Transition);
-            foreach (var kv in _refreshButtons) kv.Value.Style = Pick(kv.Key == s.RefreshMinutes);
+            _syncing = true;
+            Select(_speed, s.CycleSeconds);
+            Select(_transition, s.Transition);
+            Select(_refresh, s.RefreshMinutes);
+            _syncing = false;
             _cyclePanel.Visibility = s.Bar == BarMode.Cycle ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        private ComboBox Dropdown(string id, IEnumerable<ComboBoxItem> items, Action<object> changed)
+        {
+            var box = new ComboBox { Style = (Style)Resources["TmComboBox"], Margin = new Thickness(0, 0, 14, 6), VerticalAlignment = VerticalAlignment.Center };
+            foreach (ComboBoxItem item in items) box.Items.Add(item);
+            box.SelectionChanged += (s, e) =>
+            {
+                if (!_syncing && box.SelectedItem is ComboBoxItem item) changed(item.Tag);
+            };
+            AutomationProperties.SetAutomationId(box, id);
+            return box;
+        }
+
+        private static ComboBoxItem Item(string text, object value, string hint = null)
+        {
+            var item = new ComboBoxItem { Content = text, Tag = value, ToolTip = hint };
+            AutomationProperties.SetName(item, text);
+            return item;
+        }
+
+        private static void Select(ComboBox box, object value)
+        {
+            ComboBoxItem match = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, value));
+            // A hand-edited value that isn't in the list: show nothing selected rather than lie.
+            box.SelectedItem = match;
+        }
+
+        private static TextBlock Inline(string text) =>
+            new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 6), Opacity = 0.8 };
 
         private Style Pick(bool selected) => (Style)Resources[selected ? "TmAccentButton" : "TmButton"];
 
