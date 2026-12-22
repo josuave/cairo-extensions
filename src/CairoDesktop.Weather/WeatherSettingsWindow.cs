@@ -23,6 +23,7 @@ namespace CairoDesktop.Weather
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Dictionary<UnitMode, Button> _unitButtons = new Dictionary<UnitMode, Button>();
         private readonly Dictionary<BarMode, Button> _barButtons = new Dictionary<BarMode, Button>();
+        private readonly Dictionary<CycleTransition, Button> _transitionButtons = new Dictionary<CycleTransition, Button>();
         private readonly Dictionary<int, Button> _speedButtons = new Dictionary<int, Button>();
         private readonly Dictionary<int, Button> _refreshButtons = new Dictionary<int, Button>();
         private readonly StackPanel _cyclePanel = new StackPanel();
@@ -35,7 +36,7 @@ namespace CairoDesktop.Weather
 
             Title = "Cairo Weather";
             Width = 560;
-            Height = 780;
+            Height = 820;
             MinWidth = 460;
             MinHeight = 620;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -122,8 +123,19 @@ namespace CairoDesktop.Weather
                 _speedButtons[sec] = button;
                 speed.Children.Add(button);
             }
+            var transition = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            transition.Children.Add(new TextBlock { Text = "Transition", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0), Opacity = 0.8 });
+            foreach (CycleTransition t in (CycleTransition[])Enum.GetValues(typeof(CycleTransition)))
+            {
+                var button = new Button { Content = t == CycleTransition.Drift ? "Drift (default)" : t.ToString(), Margin = new Thickness(0, 0, 6, 6) };
+                button.Click += (s, e) => SetTransition(t);
+                AutomationProperties.SetAutomationId(button, "Transition" + t);
+                _transitionButtons[t] = button;
+                transition.Children.Add(button);
+            }
             _cyclePanel.Children.Add(stats);
             _cyclePanel.Children.Add(speed);
+            _cyclePanel.Children.Add(transition);
             options.Children.Add(_cyclePanel);
 
             options.Children.Add(Label("REFRESH"));
@@ -272,6 +284,13 @@ namespace CairoDesktop.Weather
             _service.ApplyDisplaySettings();
         }
 
+        private void SetTransition(CycleTransition t)
+        {
+            _service.Settings.Transition = t;
+            UpdateOptionButtons();
+            _service.ApplyDisplaySettings();
+        }
+
         private void SetRefresh(int minutes)
         {
             _service.Settings.RefreshMinutes = minutes;
@@ -284,6 +303,7 @@ namespace CairoDesktop.Weather
             WeatherSettings s = _service.Settings;
             foreach (var kv in _barButtons) kv.Value.Style = Pick(kv.Key == s.Bar);
             foreach (var kv in _speedButtons) kv.Value.Style = Pick(kv.Key == s.CycleSeconds);
+            foreach (var kv in _transitionButtons) kv.Value.Style = Pick(kv.Key == s.Transition);
             foreach (var kv in _refreshButtons) kv.Value.Style = Pick(kv.Key == s.RefreshMinutes);
             _cyclePanel.Visibility = s.Bar == BarMode.Cycle ? Visibility.Visible : Visibility.Collapsed;
         }

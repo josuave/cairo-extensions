@@ -15,6 +15,9 @@ namespace CairoDesktop.Weather
     /// <summary>One thing the menu bar can show; Cycle rotates through the ones picked.</summary>
     public enum BarStat { Temperature, Conditions, FeelsLike, HighLow, Humidity, Wind, Rain, UV, AirQuality }
 
+    /// <summary>How Cycle mode moves from one stat to the next.</summary>
+    public enum CycleTransition { Drift, Fade, Roll, Blur, None }
+
     public sealed class SavedPlace
     {
         public string Name { get; set; }
@@ -38,6 +41,7 @@ namespace CairoDesktop.Weather
         public BarMode Bar { get; set; } = BarMode.Temperature;
         public List<BarStat> CycleStats { get; set; }
         public int CycleSeconds { get; set; } = 6;
+        public CycleTransition Transition { get; set; } = CycleTransition.Drift;
         public int RefreshMinutes { get; set; } = 15;
         public List<SavedPlace> Places { get; set; } = new List<SavedPlace>();
 
@@ -82,6 +86,7 @@ namespace CairoDesktop.Weather
         {
             if (RefreshMinutes < 5) RefreshMinutes = 5;
             if (CycleSeconds < 2) CycleSeconds = 2;
+            if (!Enum.IsDefined(typeof(CycleTransition), Transition)) Transition = CycleTransition.Drift;
             if (ShowConditions)
             {
                 if (Bar == BarMode.Temperature) Bar = BarMode.Conditions;

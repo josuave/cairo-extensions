@@ -106,6 +106,7 @@ public class WeatherSettingsTests
             Assert.Equal(BarMode.Conditions, s.Bar);
             Assert.False(s.ShowConditions);
             Assert.Equal(5, s.RefreshMinutes);
+            Assert.Equal(CycleTransition.Drift, s.Transition);
             Assert.Equal(WeatherSettings.DefaultCycle, s.CycleStats);
             Assert.Single(s.Places);
             Assert.Equal("Boston", s.Places[0].Name);
@@ -139,11 +140,13 @@ public class WeatherSettingsTests
         {
             WeatherSettings s = WeatherSettings.Load(path);
             s.Bar = BarMode.Cycle;
+            s.Transition = CycleTransition.Blur;
             s.CycleStats = new() { BarStat.Temperature, BarStat.AirQuality };
             s.Use(new SavedPlace { Name = "Oslo", Latitude = 59.9, Longitude = 10.7 });
             s.Save();
             WeatherSettings t = WeatherSettings.Load(path);
             Assert.Equal(BarMode.Cycle, t.Bar);
+            Assert.Equal(CycleTransition.Blur, t.Transition);
             Assert.Equal(new[] { BarStat.Temperature, BarStat.AirQuality }, t.CycleStats);
             Assert.Equal("Oslo", t.Places.Single().Name);
         }

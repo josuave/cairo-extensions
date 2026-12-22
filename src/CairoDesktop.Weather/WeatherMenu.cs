@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 
 namespace CairoDesktop.Weather
@@ -22,6 +23,7 @@ namespace CairoDesktop.Weather
         private readonly MenuItem _root = new MenuItem();
         private readonly ContentControl _headerIcon = new ContentControl { Focusable = false, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _headerText = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        private readonly Border _clip = new Border { VerticalAlignment = VerticalAlignment.Center }; // clips Roll
         private readonly MenuItem _card = new MenuItem { StaysOpenOnClick = true };
         private readonly MenuItem _refresh = new MenuItem { Header = "Refresh" };
         private readonly MenuItem _settings = new MenuItem { Header = "Weather settings..." };
@@ -44,7 +46,8 @@ namespace CairoDesktop.Weather
             var header = new StackPanel { Orientation = Orientation.Horizontal };
             _headerIcon.Margin = new Thickness(0, 0, 5, 0);
             header.Children.Add(_headerIcon);
-            header.Children.Add(_headerText);
+            _clip.Child = _headerText;
+            header.Children.Add(_clip);
             _headerText.RenderTransform = _slide;
             _headerText.TextTrimming = TextTrimming.None;
             _root.Header = header;
@@ -149,15 +152,38 @@ namespace CairoDesktop.Weather
             Transition(next);
         }
 
-        // Crossfade: the old text fades out drifting up, the width eases to fit, the new text fades in rising into place.
-        private static readonly Duration FadeOut = TimeSpan.FromMilliseconds(260), FadeIn = TimeSpan.FromMilliseconds(420);
+        // Transitions (Settings > Cycle > Transition). Each fades the old text out, swaps, and brings the new one in:
+        //   Drift: drifts up a few pixels.  Fade: opacity only.  Roll: scrolls up like a ticker (clipped).
+        //   Blur:  blurs out and back into focus.  None: instant swap.
         private const double Drift = 4;
+        private const double BlurRadius = 6;
         private readonly TranslateTransform _slide = new TranslateTransform();
+        private readonly BlurEffect _blur = new BlurEffect { Radius = 0 };
         private int _transition;
 
         private void Transition(string next)
         {
+            CycleTransition style = _service.Settings.Transition;
+            if (style == CycleTransition.None)
+            {
+                ResetTransition();
+                _headerText.Text = next;
+                return;
+            }
+
             int id = ++_transition;
+            Duration outTime, inTime;
+            double distance;
+            switch (style)
+            {
+                case CycleTransition.Fade: outTime = Ms(320); inTime = Ms(380); distance = 0; break;
+                case CycleTransition.Roll: outTime = Ms(240); inTime = Ms(320); distance = Math.Max(10, _headerText.ActualHeight); break;
+                case CycleTransition.Blur: outTime = Ms(280); inTime = Ms(400); distance = 0; break;
+                default: outTime = Ms(260); inTime = Ms(420); distance = Drift; break;
+            }
+            _clip.ClipToBounds = style == CycleTransition.Roll;
+            _headerText.Effect = style == CycleTransition.Blur ? _blur : null;
+
             var easeIn = new CubicEase { EasingMode = EasingMode.EaseIn };
             var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
             var resize = new CubicEase { EasingMode = EasingMode.EaseInOut };
@@ -166,22 +192,26 @@ namespace CairoDesktop.Weather
             // growing happens during the fade-out (old text sits in a roomier box), shrinking during the fade-in.
             double from = _headerText.ActualWidth, to = MeasureText(next);
             bool grows = to > from;
-            if (grows) _headerText.BeginAnimation(WidthProperty, new DoubleAnimation(from, to, FadeOut) { EasingFunction = resize });
+            if (grows) _headerText.BeginAnimation(WidthProperty, new DoubleAnimation(from, to, outTime) { EasingFunction = resize });
 
-            var fade = new DoubleAnimation(0, FadeOut) { EasingFunction = easeIn };
+            var fade = new DoubleAnimation(0, outTime) { EasingFunction = easeIn };
             fade.Completed += (s, e) =>
             {
                 if (id != _transition) return;
                 _headerText.Text = next;
-                if (!grows) _headerText.BeginAnimation(WidthProperty, new DoubleAnimation(from, to, FadeIn) { EasingFunction = resize });
-                var fadeIn = new DoubleAnimation(0, TargetOpacity(), FadeIn) { EasingFunction = easeOut };
+                if (!grows) _headerText.BeginAnimation(WidthProperty, new DoubleAnimation(from, to, inTime) { EasingFunction = resize });
+                var fadeIn = new DoubleAnimation(0, TargetOpacity(), inTime) { EasingFunction = easeOut };
                 fadeIn.Completed += (s2, e2) => { if (id == _transition) ResetTransition(); };
                 _headerText.BeginAnimation(OpacityProperty, fadeIn);
-                _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(Drift, 0, FadeIn) { EasingFunction = easeOut });
+                if (distance > 0) _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(distance, 0, inTime) { EasingFunction = easeOut });
+                if (style == CycleTransition.Blur) _blur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(BlurRadius, 0, inTime) { EasingFunction = easeOut });
             };
             _headerText.BeginAnimation(OpacityProperty, fade);
-            _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -Drift, FadeOut) { EasingFunction = easeIn });
+            if (distance > 0) _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -distance, outTime) { EasingFunction = easeIn });
+            if (style == CycleTransition.Blur) _blur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(0, BlurRadius, outTime) { EasingFunction = easeIn });
         }
+
+        private static Duration Ms(int ms) => TimeSpan.FromMilliseconds(ms);
 
         private double MeasureText(string s)
         {
@@ -208,6 +238,9 @@ namespace CairoDesktop.Weather
             _headerText.BeginAnimation(OpacityProperty, null);
             _slide.BeginAnimation(TranslateTransform.YProperty, null);
             _slide.Y = 0;
+            _blur.BeginAnimation(BlurEffect.RadiusProperty, null);
+            _headerText.Effect = null;
+            _clip.ClipToBounds = false;
         }
 
         private double TargetOpacity() => _service.State == WeatherState.Error ? 0.6 : 1;
