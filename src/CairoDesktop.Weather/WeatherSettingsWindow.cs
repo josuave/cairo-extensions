@@ -129,6 +129,12 @@ namespace CairoDesktop.Weather
             cycleRow.Children.Add(_transition);
             _cyclePanel.Children.Add(stats);
             _cyclePanel.Children.Add(cycleRow);
+            var animateIcon = new CheckBox { Content = "Animate the icon too", IsChecked = _service.Settings.AnimateIcon, Margin = new Thickness(2, 2, 0, 0) };
+            animateIcon.SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
+            animateIcon.Checked += (s, e) => { _service.Settings.AnimateIcon = true; _service.ApplyDisplaySettings(); _service.PreviewTransition(); };
+            animateIcon.Unchecked += (s, e) => { _service.Settings.AnimateIcon = false; _service.ApplyDisplaySettings(); };
+            AutomationProperties.SetAutomationId(animateIcon, "AnimateIcon");
+            _cyclePanel.Children.Add(animateIcon);
             options.Children.Add(_cyclePanel);
 
             options.Children.Add(Label("REFRESH"));

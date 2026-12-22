@@ -107,6 +107,7 @@ public class WeatherSettingsTests
             Assert.False(s.ShowConditions);
             Assert.Equal(5, s.RefreshMinutes);
             Assert.Equal(CycleTransition.Drift, s.Transition);
+            Assert.False(s.AnimateIcon);
             Assert.Equal(IconPosition.Right, s.Icon);
             Assert.Equal(WeatherSettings.DefaultCycle, s.CycleStats);
             Assert.Single(s.Places);

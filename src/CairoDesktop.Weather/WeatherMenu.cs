@@ -43,7 +43,13 @@ namespace CairoDesktop.Weather
             if (TryFindResource("CairoMenuItemContainerStyle") is Style containerStyle) _root.ItemContainerStyle = containerStyle;
 
             var header = _header;
-            header.Children.Add(_headerIcon);
+            _iconClip.Child = _headerIcon;
+            header.Children.Add(_iconClip);
+            var iconTransforms = new TransformGroup();
+            iconTransforms.Children.Add(_iconScale);
+            iconTransforms.Children.Add(_iconSlide);
+            _headerIcon.RenderTransform = iconTransforms;
+            _headerIcon.RenderTransformOrigin = new Point(0.5, 0.5);
             // The clip box keeps Roll and Slide inside the bar; the other styles leave it open.
             _clip.Child = _headerText;
             header.Children.Add(_clip);
@@ -158,6 +164,11 @@ namespace CairoDesktop.Weather
         }
 
         private readonly Border _clip = new Border();
+        // The icon's own copies, used when "Animate the icon too" is on (it has its own clip box for Slide/Roll).
+        private readonly Border _iconClip = new Border { VerticalAlignment = VerticalAlignment.Center };
+        private readonly TranslateTransform _iconSlide = new TranslateTransform();
+        private readonly ScaleTransform _iconScale = new ScaleTransform();
+        private readonly BlurEffect _iconBlur = new BlurEffect { Radius = 0, KernelType = KernelType.Gaussian };
         private readonly StackPanel _header = new StackPanel { Orientation = Orientation.Horizontal };
         private readonly TranslateTransform _slide = new TranslateTransform();
         private readonly ScaleTransform _scale = new ScaleTransform();
@@ -213,8 +224,17 @@ namespace CairoDesktop.Weather
 
             int id = ++_transition;
             Motion m = MotionFor(style);
+            bool icon = _service.Settings.AnimateIcon && _iconClip.Visibility == Visibility.Visible;
             _clip.ClipToBounds = m.Clip;
             if (m.Blur > 0) _headerText.Effect = _blur;
+            if (icon)
+            {
+                _iconClip.ClipToBounds = m.Clip;
+                if (m.Blur > 0) _headerIcon.Effect = _iconBlur;
+                // Icon motion is scaled to its own size so Roll moves it by one icon height, not one line.
+                double ky = m.Y > 4 ? Math.Max(12, _headerIcon.ActualHeight) / m.Y : 1;
+                AnimateIcon(m, ky, m.Out, m.In, 1); // the icon is never dimmed
+            }
             var resize = new CubicEase { EasingMode = EasingMode.EaseInOut };
 
             // Resize only while the wider text is out of sight, so nothing visible is ever clipped:
@@ -245,6 +265,27 @@ namespace CairoDesktop.Weather
             Animate(_scale, ScaleTransform.ScaleYProperty, 1, m.ScaleY, m.Out, m.EaseIn, m.ScaleY != 1);
             Animate(_blur, BlurEffect.RadiusProperty, 0, m.Blur, m.Out, m.EaseIn, m.Blur > 0);
             _headerText.BeginAnimation(OpacityProperty, fade);
+        }
+
+        /// <summary>Plays the same motion on the icon (own animations, so the text's Completed handlers fire once).</summary>
+        private void AnimateIcon(Motion m, double ky, Duration outTime, Duration inTime, double opacity)
+        {
+            int id = _transition;
+            var fade = new DoubleAnimation(m.OutOpacity, outTime) { EasingFunction = m.EaseIn };
+            fade.Completed += (s, e) =>
+            {
+                if (id != _transition) return;
+                Animate(_iconSlide, TranslateTransform.XProperty, m.X, 0, inTime, m.EaseOut, m.X != 0);
+                Animate(_iconSlide, TranslateTransform.YProperty, m.Y * ky, 0, inTime, m.EaseOut, m.Y != 0);
+                Animate(_iconScale, ScaleTransform.ScaleYProperty, m.ScaleY, 1, inTime, m.EaseOut, m.ScaleY != 1);
+                Animate(_iconBlur, BlurEffect.RadiusProperty, m.Blur, 0, inTime, m.EaseOut, m.Blur > 0);
+                _headerIcon.BeginAnimation(OpacityProperty, new DoubleAnimation(m.OutOpacity, opacity, inTime) { EasingFunction = m.EaseOut });
+            };
+            Animate(_iconSlide, TranslateTransform.XProperty, 0, -m.X, outTime, m.EaseIn, m.X != 0);
+            Animate(_iconSlide, TranslateTransform.YProperty, 0, -m.Y * ky, outTime, m.EaseIn, m.Y != 0);
+            Animate(_iconScale, ScaleTransform.ScaleYProperty, 1, m.ScaleY, outTime, m.EaseIn, m.ScaleY != 1);
+            Animate(_iconBlur, BlurEffect.RadiusProperty, 0, m.Blur, outTime, m.EaseIn, m.Blur > 0);
+            _headerIcon.BeginAnimation(OpacityProperty, fade);
         }
 
         private static void Animate(Animatable target, DependencyProperty dp, double from, double to, Duration d, IEasingFunction ease, bool when)
@@ -284,6 +325,16 @@ namespace CairoDesktop.Weather
             _blur.Radius = 0;
             _headerText.Effect = null;
             _clip.ClipToBounds = false;
+            _headerIcon.BeginAnimation(OpacityProperty, null);
+            _iconSlide.BeginAnimation(TranslateTransform.XProperty, null);
+            _iconSlide.BeginAnimation(TranslateTransform.YProperty, null);
+            _iconSlide.X = _iconSlide.Y = 0;
+            _iconScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            _iconScale.ScaleY = 1;
+            _iconBlur.BeginAnimation(BlurEffect.RadiusProperty, null);
+            _iconBlur.Radius = 0;
+            _headerIcon.Effect = null;
+            _iconClip.ClipToBounds = false;
         }
 
         private double TargetOpacity() => _service.State == WeatherState.Error ? 0.6 : 1;
@@ -339,14 +390,14 @@ namespace CairoDesktop.Weather
         private void ApplyLayout()
         {
             IconPosition pos = _service.Settings.Icon;
-            _headerIcon.Visibility = pos == IconPosition.Hidden ? Visibility.Collapsed : Visibility.Visible;
+            _iconClip.Visibility = pos == IconPosition.Hidden ? Visibility.Collapsed : Visibility.Visible;
             bool right = pos == IconPosition.Right;
-            if ((_header.Children.IndexOf(_headerIcon) == 0) == right)
+            if ((_header.Children.IndexOf(_iconClip) == 0) == right)
             {
-                _header.Children.Remove(_headerIcon);
-                _header.Children.Insert(right ? 1 : 0, _headerIcon);
+                _header.Children.Remove(_iconClip);
+                _header.Children.Insert(right ? 1 : 0, _iconClip);
             }
-            _headerIcon.Margin = right ? new Thickness(5, 0, 0, 0) : new Thickness(0, 0, 5, 0);
+            _iconClip.Margin = right ? new Thickness(5, 0, 0, 0) : new Thickness(0, 0, 5, 0);
             // The text hugs the icon (centered when there is none).
             _headerText.HorizontalAlignment = pos == IconPosition.Hidden ? HorizontalAlignment.Center : right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             // Align the letters the same way, so the text doesn't slide while its box resizes mid-transition.

@@ -46,6 +46,8 @@ namespace CairoDesktop.Weather
         public List<BarStat> CycleStats { get; set; }
         public int CycleSeconds { get; set; } = 6;
         public CycleTransition Transition { get; set; } = CycleTransition.Drift;
+        /// <summary>Play the cycle transition on the icon as well as the text.</summary>
+        public bool AnimateIcon { get; set; }
         public IconPosition Icon { get; set; } = IconPosition.Right; // right: pinned next to the tray, text grows left
         public int RefreshMinutes { get; set; } = 15;
         public List<SavedPlace> Places { get; set; } = new List<SavedPlace>();
