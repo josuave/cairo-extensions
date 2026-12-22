@@ -74,6 +74,7 @@ namespace CairoDesktop.Mcp
             panel.Children.Add(buttons);
 
             bool dark = !(TryFindResource("EnableDarkMode") is bool d) || d;
+            McpStyles.Apply(this, dark);
             Content = new Border { Background = dark ? new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x16)) : new SolidColorBrush(Color.FromRgb(0xF4, 0xF4, 0xF6)), Child = panel };
 
             _secondsLeft = timeoutSeconds;
