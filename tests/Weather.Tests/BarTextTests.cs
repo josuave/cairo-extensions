@@ -155,6 +155,20 @@ public class WeatherSettingsTests
     }
 
     [Fact]
+    public void RandomNeverRepeatsOrPicksNone()
+    {
+        var rng = new Random(1);
+        CycleTransition last = CycleTransition.None;
+        for (int i = 0; i < 200; i++)
+        {
+            CycleTransition next = WeatherSettings.PickRandom(rng, last);
+            Assert.NotEqual(last, next);
+            Assert.Contains(next, WeatherSettings.RandomPool);
+            last = next;
+        }
+    }
+
+    [Fact]
     public void TransitionsShowDriftFirstNoneLastAndKeepSavedNumbers()
     {
         var order = WeatherSettings.TransitionOrder;

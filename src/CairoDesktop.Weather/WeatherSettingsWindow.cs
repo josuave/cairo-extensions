@@ -289,6 +289,7 @@ namespace CairoDesktop.Weather
                 case CycleTransition.Roll: return "Rolls up like a ticker";
                 case CycleTransition.Flip: return "Flips over like a card";
                 case CycleTransition.Blur: return "Blurs out and sharpens back in";
+                case CycleTransition.Random: return "A different style each time";
                 default: return "Switches instantly";
             }
         }

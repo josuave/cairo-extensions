@@ -20,7 +20,7 @@ namespace CairoDesktop.Weather
     /// <summary>Where the weather icon sits relative to the menu bar text.</summary>
     public enum IconPosition { Left, Right, Hidden }
 
-    public enum CycleTransition { Drift, Fade, Roll, Blur, None, Slide, Flip }
+    public enum CycleTransition { Drift, Fade, Roll, Blur, None, Slide, Flip, Random }
 
     public sealed class SavedPlace
     {
@@ -51,10 +51,23 @@ namespace CairoDesktop.Weather
         public List<SavedPlace> Places { get; set; } = new List<SavedPlace>();
 
         public const int MaxPlaces = 8;
+        /// <summary>Styles Random picks from: every animated one.</summary>
+        public static readonly CycleTransition[] RandomPool =
+        {
+            CycleTransition.Drift, CycleTransition.Fade, CycleTransition.Slide, CycleTransition.Roll, CycleTransition.Flip, CycleTransition.Blur,
+        };
+
+        /// <summary>A random animated style, never the same as the previous one.</summary>
+        public static CycleTransition PickRandom(Random rng, CycleTransition previous)
+        {
+            CycleTransition[] pool = RandomPool.Where(t => t != previous).ToArray();
+            return pool[rng.Next(pool.Length)];
+        }
+
         public static readonly CycleTransition[] TransitionOrder =
         {
             CycleTransition.Drift, CycleTransition.Fade, CycleTransition.Slide, CycleTransition.Roll,
-            CycleTransition.Flip, CycleTransition.Blur, CycleTransition.None,
+            CycleTransition.Flip, CycleTransition.Blur, CycleTransition.Random, CycleTransition.None,
         };
         public static readonly int[] RefreshChoices = { 5, 10, 15, 30, 60 };
         public static readonly BarStat[] DefaultCycle = { BarStat.Temperature, BarStat.FeelsLike, BarStat.HighLow, BarStat.Rain, BarStat.Wind };

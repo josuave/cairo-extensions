@@ -199,12 +199,16 @@ namespace CairoDesktop.Weather
             }
         }
 
+        private readonly Random _random = new Random();
+        private CycleTransition _lastRandom = CycleTransition.None;
+
         private static Duration Ms(int ms) => TimeSpan.FromMilliseconds(ms);
 
         private void Transition(string next)
         {
             ResetTransition();
             CycleTransition style = _service.Settings.Transition;
+            if (style == CycleTransition.Random) style = _lastRandom = WeatherSettings.PickRandom(_random, _lastRandom);
             if (style == CycleTransition.None) { _headerText.Text = next; return; }
 
             int id = ++_transition;
