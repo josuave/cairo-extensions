@@ -1,6 +1,6 @@
 # Cairo extensions E2E tests
 
-UI tests for the Theme Manager and Extension Manager extensions with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
+UI tests for the Theme Manager extension with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
 starts Cairo with the extension installed, and drives it through UI Automation.
 
 | Test | Checks |
@@ -12,9 +12,6 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Update_reports_up_to_date_for_a_pinned_tag` | Update compares commits |
 | `Background_check_flags_an_outdated_repo_in_the_menu_until_updated` | Startup check marks **Themes... (1 update)** and lists the repo in the manager; Update all clears the menu label |
 | `Rejects_text_that_is_not_a_GitHub_repo` | Bad input fails cleanly, nothing written |
-| `Extensions_menu_opens_manager_listing_installed_extensions` | **Extensions...** opens the Extension Manager; both managers listed |
-| `Installed_extension_loads_after_restart_and_unloads_after_remove` | Install the sample extension from a zip, restart: its menu item appears; remove, restart: gone, no leftovers |
-| `Rejects_input_that_is_not_a_repo_or_package` | Bad input fails cleanly |
 
 ## Run
 
