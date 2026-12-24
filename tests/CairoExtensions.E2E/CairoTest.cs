@@ -8,13 +8,13 @@ public abstract class CairoTest(CairoFixture fixture) : SandboxTest(fixture)
     protected const string StockThemesRepo = "cairoshell/cairoshell";
 
     /// <summary>
-    /// Clears installed themes, test extensions, both managers' data and update-check settings, resets settings,
+    /// Clears installed themes, the manager's data and update-check settings, resets settings,
     /// runs <paramref name="prepare"/> (to seed state Cairo reads at startup), then starts Cairo.
     /// </summary>
     protected async Task<CairoUi> LaunchCairoAsync(Func<Task>? prepare = null)
     {
         await Sandbox.RunAsync("cmd.exe",
-            $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoFixture.ExtensionManagerDataDir}"" & del /q ""{CairoFixture.ExtensionsDir}\CairoDesktop.SampleExtension.dll*"" & rmdir /s /q ""{CairoFixture.WeatherDataDir}"" & del /q ""{CairoFixture.UpdateChecksPath}"" & exit /b 0");
+            $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoFixture.WeatherDataDir}"" & del /q ""{CairoFixture.UpdateChecksPath}"" & exit /b 0");
         await Sandbox.Files.WriteAllTextAsync(CairoFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
         if (prepare != null) await prepare();
         return await StartCairoAsync();
@@ -98,16 +98,6 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
     /// <summary>A MessageBox by title. Owned dialogs can sit under their owner in the UIA tree, so search the whole desktop.</summary>
     public Locator Dialog(string title) => sandbox.Desktop.GetByRole(ControlType.Window, title);
 
-    // Extension Manager
-    public Locator ExtensionsMenuItem => CairoMenu.GetByRole(ControlType.MenuItem, "Extensions...");
-    public Locator ExtManager => app.Window(automationId: "ExtensionManagerWindow");
-    public Locator ExtInput => ExtManager.GetByAutomationId("ExtensionInput");
-    public Locator ExtInstallButton => ExtManager.GetByAutomationId("InstallButton");
-    public Locator ExtList => ExtManager.GetByAutomationId("ExtensionList");
-    public Locator ExtRemoveButton => ExtManager.GetByAutomationId("RemoveButton");
-    public Locator ExtStatus => ExtManager.GetByAutomationId("StatusText");
-    public Locator Extension(string name) => ExtList.GetByRole(ControlType.ListItem, name);
-
     // Weather
     public Locator Weather => MenuBar.GetByAutomationId("WeatherMenuItem");
     public Locator WeatherSettingsMenuItem => Weather.GetByRole(ControlType.MenuItem, "Weather settings...");
@@ -122,13 +112,6 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
         await Weather.ClickAsync();
         await WeatherSettingsMenuItem.ClickAsync();
         await Assertions.Expect(WeatherSettings).ToBeVisibleAsync();
-    }
-
-    public async Task OpenExtensionManagerAsync()
-    {
-        await CairoMenu.ClickAsync();
-        await ExtensionsMenuItem.ClickAsync();
-        await Assertions.Expect(ExtManager).ToBeVisibleAsync();
     }
 
     public async Task OpenManagerAsync()

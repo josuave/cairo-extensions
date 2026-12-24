@@ -24,7 +24,6 @@ jobs:
       - name: Build
         run: |
           dotnet build src/CairoDesktop.ThemeManager -c Release
-          dotnet build src/CairoDesktop.ExtensionManager -c Release
           dotnet build src/CairoDesktop.Weather -c Release
 
       - name: Test

@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -24,7 +22,7 @@ namespace CairoDesktop.ManagerCommon
             var panel = Panel("GitHub token",
                 "Needed for private repos, and avoids GitHub's rate limit.\n" +
                 "Use a fine-grained token with read-only Contents access to your repos.\n" +
-                "Stored encrypted for your Windows account (DPAPI), shared by the Theme and Extension managers.");
+                "Stored encrypted for your Windows account (DPAPI).");
             panel.Children.Add(box);
             panel.Children.Add(Buttons(clear, saveButton));
 
@@ -33,34 +31,6 @@ namespace CairoDesktop.ManagerCommon
             clear.Click += (s, e) => { save(null); dlg.DialogResult = true; };
             dlg.Loaded += (s, e) => box.Focus();
             return dlg.ShowDialog() == true;
-        }
-
-        /// <summary>Checkbox picker. Returns the chosen items, or null if cancelled.</summary>
-        public static List<T> Pick<T>(Window owner, Brush baseBrush, string title, string message, IEnumerable<T> items, Func<T, string> label)
-        {
-            var list = new StackPanel { Margin = new Thickness(0, 10, 0, 14) };
-            AutomationProperties.SetAutomationId(list, "PickerList");
-            var boxes = new List<(CheckBox box, T item)>();
-            foreach (T item in items)
-            {
-                var cb = new CheckBox { Content = label(item), IsChecked = true, Margin = new Thickness(0, 3, 0, 3) };
-                cb.SetResourceReference(Control.ForegroundProperty, "MenuItemForeground");
-                list.Children.Add(cb);
-                boxes.Add((cb, item));
-            }
-
-            var ok = Button(owner, "Install", "TmAccentButton", "PickerOk");
-            ok.IsDefault = true;
-            var cancel = Button(owner, "Cancel", "TmButton", "PickerCancel");
-            cancel.IsCancel = true;
-
-            var panel = Panel(title, message);
-            panel.Children.Add(list);
-            panel.Children.Add(Buttons(cancel, ok));
-
-            Window dlg = Dialog(owner, baseBrush, title, panel);
-            ok.Click += (s, e) => dlg.DialogResult = true;
-            return dlg.ShowDialog() == true ? boxes.Where(b => b.box.IsChecked == true).Select(b => b.item).ToList() : null;
         }
 
         private static StackPanel Panel(string title, string message)

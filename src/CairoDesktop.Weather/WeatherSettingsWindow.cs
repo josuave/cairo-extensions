@@ -12,7 +12,7 @@ using System.Windows.Media;
 
 namespace CairoDesktop.Weather
 {
-    /// <summary>Same look as the Theme and Extension managers: drawn with the current Cairo theme's brushes.</summary>
+    /// <summary>Same look as the Theme Manager: drawn with the current Cairo theme's brushes.</summary>
     internal sealed class WeatherSettingsWindow : Window
     {
         private readonly WeatherService _service;

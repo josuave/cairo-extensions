@@ -7,7 +7,6 @@
     <Project Path="external/cairoshell/Cairo Desktop/CairoDesktop.Interop/CairoDesktop.Interop.csproj" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="src/CairoDesktop.ExtensionManager/CairoDesktop.ExtensionManager.csproj" />
     <Project Path="src/CairoDesktop.ThemeManager/CairoDesktop.ThemeManager.csproj" />
     <Project Path="src/CairoDesktop.Weather/CairoDesktop.Weather.csproj" />
   </Folder>

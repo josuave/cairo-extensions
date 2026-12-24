@@ -7,10 +7,11 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | Extension | What it does |
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
-| [Extension Manager](src/CairoDesktop.ExtensionManager) | Install, update and remove extensions from GitHub releases or a .zip/.dll |
 | [Weather](src/CairoDesktop.Weather) | Current conditions in the menu bar, with an hourly and 7-day forecast dropdown |
 
-Theme Manager and Extension Manager check GitHub for updates in the background (see [Update checks](#update-checks)).
+Theme Manager checks GitHub for updates in the background (see [Update checks](#update-checks)).
+
+The Extension Manager that used to live here is moving into Cairo itself. The last standalone build is in [v0.1.0](../../releases/tag/v0.1.0).
 
 ## Theme Manager
 
@@ -30,23 +31,6 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 
 **Security:** theme XAML can instantiate .NET types when Cairo loads it. The installer rejects obvious risks (`ObjectDataProvider`, `x:Code`, code namespaces other than `System`/Cairo/ManagedShell), but it is not a sandbox. Install only repos you trust.
 
-## Extension Manager
-
-Adds **Extensions...** to the Cairo menu. Same look as the Theme Manager.
-
-- **Install** from `owner/repo` (its latest GitHub release) or a local `.zip`/`.dll` path (or *From file...*).
-- Release assets are named `<Extension>-<tfm>.zip` (or `.dll`). It picks the build for the running Cairo:
-  `net480` for .NET Framework builds, otherwise the newest `netN.0-windows` not newer than Cairo's runtime.
-  A release with several extensions shows a picker. This repo's [Release workflow](.github/workflows/release.yml) publishes assets in that format when a `v*` tag is pushed.
-- Lists managed, hand-added and built-in extensions, with **Check for updates**, **Update**, **Remove**.
-- **Restart needed:** Cairo loads extensions at startup and keeps their DLLs locked. Updating or removing a loaded
-  extension renames its DLL to `*.dll.replaced-<n>` (Cairo's `*.dll` scan skips it), writes the new one, and marks
-  the row *restart to load/remove*. Leftovers are deleted the next time Cairo starts. **Restart Cairo** turns accent-colored when needed.
-- Shares the GitHub token with the Theme Manager (`%LOCALAPPDATA%\Cairo Desktop\GitHub\token.bin`, DPAPI). Private repos need it.
-- Manifest: `%LOCALAPPDATA%\Cairo Desktop\ExtensionManager\extensions.json`.
-
-**Security:** extensions run inside Cairo with your full account access. Only install from people you trust.
-
 ## Weather
 
 Puts the current conditions in the menu bar (line icon + temperature). Click it for a forecast card: conditions, feels like, high/low, humidity, wind, rain chance, the next 12 hours, 7 days with temperature range bars, and sunrise/sunset. Everything is drawn with the current Cairo theme's brushes.
@@ -58,14 +42,14 @@ Puts the current conditions in the menu bar (line icon + temperature). Click it 
 - Menu bar: temperature, conditions + temperature, feels like, or high/low. Or **Cycle** through the stats you pick (temperature, feels like, high/low, humidity, wind, rain chance, UV, air quality) every 3–20 seconds, with a choice of transition (Drift, Fade, Slide, Roll, Flip, Blur, Random or None; picking one plays it once on the bar; optionally the icon animates too). It holds still while you hover or the dropdown is open. The icon sits right of the text by default, so it stays pinned next to the tray while the text changes width; it can also go on the left or be hidden.
 - Refreshes every 5, 10, 15 (default), 30 or 60 minutes. If the network drops it keeps the last forecast (dimmed) and retries sooner.
 - Settings: `%LOCALAPPDATA%\Cairo Desktop\Weather\settings.json`. One shared fetch feeds every menu bar on multi-monitor setups.
-- Install with the Extension Manager: `josuave/cairo-extensions` (pick *CairoDesktop.Weather*), or copy `CairoDesktop.Weather.dll` to the Extensions folder and restart Cairo.
+- Install: copy `CairoDesktop.Weather.dll` to the Extensions folder and restart Cairo (see [Install](#install)).
 - Icons from [Lucide](https://lucide.dev) (ISC). Weather data by Open-Meteo.com (CC BY 4.0).
 
 ## Update checks
 
-Two minutes after Cairo starts, and every 12 hours after that, each manager checks GitHub for newer commits (theme repos)
-or releases (extensions). It only checks: nothing is installed until you click **Update** or **Update all**.
-When something is new, the Cairo menu says so (**Themes... (1 update)**, **Extensions... (2 updates)**), the manager
+Two minutes after Cairo starts, and every 12 hours after that, the Theme Manager checks GitHub for newer commits in your theme repos.
+It only checks: nothing is installed until you click **Update** or **Update all**.
+When something is new, the Cairo menu says so (**Themes... (1 update)**), the manager
 lists what has updates when it opens, and theme sources are marked *update available*.
 
 Tune or turn it off in `%LOCALAPPDATA%\Cairo Desktop\GitHub\update-checks.json` (read at Cairo startup):
@@ -74,7 +58,7 @@ Tune or turn it off in `%LOCALAPPDATA%\Cairo Desktop\GitHub\update-checks.json` 
 { "Enabled": true, "IntervalHours": 12, "FirstCheckDelaySeconds": 120 }
 ```
 
-Each check makes one or two GitHub API calls per theme repo and one per extension repo. Without a token GitHub allows 60 an hour.
+Each check makes one or two GitHub API calls per theme repo. Without a token GitHub allows 60 an hour.
 
 ### Compared to Omarchy
 
@@ -89,8 +73,6 @@ Each check makes one or two GitHub API calls per theme repo and one per extensio
 2. Copy the DLL (e.g. `CairoDesktop.ThemeManager.dll`) to `%LOCALAPPDATA%\Cairo Desktop\Extensions\`.
 3. Restart Cairo. Uninstall by deleting the DLL.
 
-Once the Extension Manager is installed, it can install and update the rest: **Extensions...** → `josuave/cairo-extensions`.
-
 ### Tests
 
 UI tests run Cairo in Windows Sandbox with [xltl](https://github.com/josuave/xltl). See [tests/CairoExtensions.E2E](tests/CairoExtensions.E2E).
@@ -100,7 +82,6 @@ UI tests run Cairo in Windows Sandbox with [xltl](https://github.com/josuave/xlt
 ```sh
 git clone --recursive https://github.com/josuave/cairo-extensions
 dotnet build src/CairoDesktop.ThemeManager -c Release
-dotnet build src/CairoDesktop.ExtensionManager -c Release
 # on Linux/macOS add: -p:EnableWindowsTargeting=true
 ```
 

@@ -17,7 +17,7 @@ This repo is public. In commits, PR titles/bodies and comments:
 ```
 src/<Name>/                 one folder per extension (CairoDesktop.<Name>), one DLL each
 src/Shared/                 code compiled into several extensions (namespace CairoDesktop.ManagerCommon), linked via <Compile Include="..\Shared\*.cs">
-tests/SampleExtension/      minimal extension used by E2E tests
+tests/SampleExtension/      minimal example extension
 tests/CairoExtensions.E2E/  UI tests in Windows Sandbox (xltl)
 external/cairoshell/        git submodule of upstream cairoshell/cairoshell
 CairoExtensions.slnx        solution
@@ -81,7 +81,7 @@ WPF builds there but can't run, so UI behavior can only be verified on Windows. 
 
 ## Releases
 
-Push a `v*` tag (e.g. `v0.3.0`) on `main`. `release.yml` builds each extension and publishes `<Name>-<tfm>.zip` per TFM to a GitHub release. The Extension Manager installs from these assets by name, so keep that naming.
+Push a `v*` tag (e.g. `v0.3.0`) on `main`. `release.yml` builds each extension and publishes `<Name>-<tfm>.zip` per TFM to a GitHub release. Cairo's Extension Manager (not in this repo) installs from these assets by name, so keep that naming.
 
 ## Conventions
 
