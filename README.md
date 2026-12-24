@@ -7,9 +7,10 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | Extension | What it does |
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
-| [Extension Manager](src/CairoDesktop.ExtensionManager) | Install, update and remove extensions from GitHub releases or a .zip/.dll |
 
-Both check GitHub for updates in the background (see [Update checks](#update-checks)).
+It checks GitHub for updates in the background (see [Update checks](#update-checks)).
+
+The Extension Manager that used to live here is moving into Cairo itself. The last standalone build is in [v0.1.0](../../releases/tag/v0.1.0).
 
 ## Theme Manager
 
@@ -29,28 +30,11 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 
 **Security:** theme XAML can instantiate .NET types when Cairo loads it. The installer rejects obvious risks (`ObjectDataProvider`, `x:Code`, code namespaces other than `System`/Cairo/ManagedShell), but it is not a sandbox. Install only repos you trust.
 
-## Extension Manager
-
-Adds **Extensions...** to the Cairo menu. Same look as the Theme Manager.
-
-- **Install** from `owner/repo` (its latest GitHub release) or a local `.zip`/`.dll` path (or *From file...*).
-- Release assets are named `<Extension>-<tfm>.zip` (or `.dll`). It picks the build for the running Cairo:
-  `net480` for .NET Framework builds, otherwise the newest `netN.0-windows` not newer than Cairo's runtime.
-  A release with several extensions shows a picker. This repo's [Release workflow](.github/workflows/release.yml) publishes assets in that format when a `v*` tag is pushed.
-- Lists managed, hand-added and built-in extensions, with **Check for updates**, **Update**, **Remove**.
-- **Restart needed:** Cairo loads extensions at startup and keeps their DLLs locked. Updating or removing a loaded
-  extension renames its DLL to `*.dll.replaced-<n>` (Cairo's `*.dll` scan skips it), writes the new one, and marks
-  the row *restart to load/remove*. Leftovers are deleted the next time Cairo starts. **Restart Cairo** turns accent-colored when needed.
-- Shares the GitHub token with the Theme Manager (`%LOCALAPPDATA%\Cairo Desktop\GitHub\token.bin`, DPAPI). Private repos need it.
-- Manifest: `%LOCALAPPDATA%\Cairo Desktop\ExtensionManager\extensions.json`.
-
-**Security:** extensions run inside Cairo with your full account access. Only install from people you trust.
-
 ## Update checks
 
-Two minutes after Cairo starts, and every 12 hours after that, each manager checks GitHub for newer commits (theme repos)
-or releases (extensions). It only checks: nothing is installed until you click **Update** or **Update all**.
-When something is new, the Cairo menu says so (**Themes... (1 update)**, **Extensions... (2 updates)**), the manager
+Two minutes after Cairo starts, and every 12 hours after that, the Theme Manager checks GitHub for newer commits in your theme repos.
+It only checks: nothing is installed until you click **Update** or **Update all**.
+When something is new, the Cairo menu says so (**Themes... (1 update)**), the manager
 lists what has updates when it opens, and theme sources are marked *update available*.
 
 Tune or turn it off in `%LOCALAPPDATA%\Cairo Desktop\GitHub\update-checks.json` (read at Cairo startup):
@@ -59,7 +43,7 @@ Tune or turn it off in `%LOCALAPPDATA%\Cairo Desktop\GitHub\update-checks.json` 
 { "Enabled": true, "IntervalHours": 12, "FirstCheckDelaySeconds": 120 }
 ```
 
-Each check makes one or two GitHub API calls per theme repo and one per extension repo. Without a token GitHub allows 60 an hour.
+Each check makes one or two GitHub API calls per theme repo. Without a token GitHub allows 60 an hour.
 
 ### Compared to Omarchy
 
@@ -74,8 +58,6 @@ Each check makes one or two GitHub API calls per theme repo and one per extensio
 2. Copy the DLL (e.g. `CairoDesktop.ThemeManager.dll`) to `%LOCALAPPDATA%\Cairo Desktop\Extensions\`.
 3. Restart Cairo. Uninstall by deleting the DLL.
 
-Once the Extension Manager is installed, it can install and update the rest: **Extensions...** → `josuave/cairo-extensions`.
-
 ### Tests
 
 UI tests run Cairo in Windows Sandbox with [xltl](https://github.com/josuave/xltl). See [tests/CairoExtensions.E2E](tests/CairoExtensions.E2E).
@@ -85,7 +67,6 @@ UI tests run Cairo in Windows Sandbox with [xltl](https://github.com/josuave/xlt
 ```sh
 git clone --recursive https://github.com/josuave/cairo-extensions
 dotnet build src/CairoDesktop.ThemeManager -c Release
-dotnet build src/CairoDesktop.ExtensionManager -c Release
 # on Linux/macOS add: -p:EnableWindowsTargeting=true
 ```
 
