@@ -103,6 +103,39 @@ public class PlacementTests
     }
 }
 
+public class ResizeTests
+{
+    private static readonly PixelRect Area = new PixelRect(0, 30, 1920, 1010);
+
+    [Fact]
+    public void A_widget_keeps_the_side_nearer_the_screen_edge()
+    {
+        PixelRect right = WidgetPlacement.Resize(new PixelRect(1600, 54, 296, 200), 400, 300, Area);
+        Assert.Equal((1496, 54, 1896), (right.Left, right.Top, right.Right));
+        Assert.Equal(24, WidgetPlacement.Resize(new PixelRect(24, 54, 296, 200), 400, 300, Area).Left);
+    }
+
+    [Fact]
+    public void Growing_pushes_the_ones_below_down_and_leaves_the_rest()
+    {
+        var grown = new PixelRect(1600, 54, 296, 300);
+        PixelRect[] spots = WidgetPlacement.MakeRoom(grown, new[]
+        {
+            new PixelRect(1600, 478, 296, 100), // third in the column: pushed by the second
+            new PixelRect(1600, 266, 296, 200), // second: 212 lower than the top, now under the grown one
+            new PixelRect(24, 266, 296, 200),   // another column
+        }, Area, 12);
+        Assert.Equal(new[] { 578, 366, 266 }, spots.Select(s => s.Top));
+    }
+
+    [Fact]
+    public void Nothing_moves_when_there_is_room()
+    {
+        PixelRect[] spots = WidgetPlacement.MakeRoom(new PixelRect(1600, 54, 296, 200), new[] { new PixelRect(1600, 266, 296, 200) }, Area, 12);
+        Assert.Equal(266, spots[0].Top);
+    }
+}
+
 public class SettingsTests
 {
     private static string TempFile() => Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "settings.json");

@@ -72,6 +72,28 @@ namespace CairoDesktop.Widgets
             return new PixelRect(Nearest(widget.Left, x, reach), Nearest(widget.Top, y, reach), widget.Width, widget.Height);
         }
 
+        /// <summary>Where a widget goes when its size changed: it keeps the side that is closer to the edge of the area.</summary>
+        public static PixelRect Resize(PixelRect before, int width, int height, PixelRect area)
+        {
+            bool rightSide = before.Left - area.Left > area.Right - before.Right;
+            return Clamp(new PixelRect(rightSide ? before.Right - width : before.Left, before.Top, width, height), area);
+        }
+
+        /// <summary>Pushes down the widgets that one grew into, and those they are pushed into. Returns every other widget's spot, in the same order.</summary>
+        public static PixelRect[] MakeRoom(PixelRect grown, IReadOnlyList<PixelRect> others, PixelRect area, int gap)
+        {
+            PixelRect[] spots = others.ToArray();
+            var settled = new List<PixelRect> { grown };
+            foreach (int i in Enumerable.Range(0, spots.Length).Where(i => spots[i].Top >= grown.Top).OrderBy(i => spots[i].Top))
+            {
+                List<PixelRect> blockers = settled.Where(s => s.Near(spots[i], gap)).ToList();
+                if (blockers.Count > 0)
+                    spots[i] = Clamp(new PixelRect(spots[i].Left, blockers.Max(b => b.Bottom) + gap, spots[i].Width, spots[i].Height), area);
+                settled.Add(spots[i]);
+            }
+            return spots;
+        }
+
         private static int Nearest(int value, List<int> lines, int reach)
         {
             int best = lines.OrderBy(l => Math.Abs(l - value)).First();

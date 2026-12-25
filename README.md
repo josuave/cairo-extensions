@@ -77,7 +77,7 @@ Puts widgets on the desktop, under your windows, in the current Cairo theme's co
 
 - **Widgets...** in the Cairo menu turns each one on or off.
 - Drag a widget to move it. It snaps to the screen edges and to other widgets. Right-click it for its size, its settings, to lock all widgets or to hide it.
-- New widgets line up from the top right. If a monitor goes away, its widgets move to one that is left, and return when it does.
+- New widgets line up from the top right. Once you move one, the others stay put too. If a monitor goes away, its widgets move to one that is left, and return when it does.
 - Settings: `%LOCALAPPDATA%\Cairo Desktop\Widgets\settings.json`.
 - Install: copy `CairoDesktop.Widgets.dll` to the Extensions folder and restart Cairo (see [Install](#install)).
 - Writing an extension? See [Desktop widgets](AGENTS.md#desktop-widgets) for how to publish one.

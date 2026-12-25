@@ -24,6 +24,7 @@ namespace CairoDesktop.Widgets
         private readonly WidgetHost _host;
         private readonly Widget _widget;
         private readonly ScaleTransform _scale = new ScaleTransform();
+        private PixelRect _last;
         private IntPtr _desktop;
         private bool _closing;
 
@@ -59,7 +60,7 @@ namespace CairoDesktop.Widgets
             MouseLeftButtonDown += OnDrag;
             Closing += (s, e) => e.Cancel = !_closing; // Alt+F4 while it has focus; hide it from its menu instead
             Loaded += (s, e) => PlaceSoon();
-            SizeChanged += (s, e) => { if (IsLoaded) PlaceSoon(); };
+            SizeChanged += (s, e) => { if (IsLoaded) Dispatcher.BeginInvoke(new Action(Resized), DispatcherPriority.Loaded); };
             ApplySettings();
         }
 
@@ -136,7 +137,21 @@ namespace CairoDesktop.Widgets
             PixelRect spot = WidgetPlacement.Clamp(
                 WidgetPlacement.Snap(dropped, area, _host.Others(this), Pixels(EdgeMargin), Pixels(Gap), Pixels(SnapReach)), area);
             MoveTo(spot);
-            _host.Change(s => { State.Left = spot.Left; State.Top = spot.Top; });
+            _host.SaveLayout();
+        }
+
+        private void Resized()
+        {
+            PixelRect now = Bounds;
+            if (!IsPlaced || State.Left == null || now.Left != _last.Left || now.Top != _last.Top)
+            {
+                PlaceSoon(); // not arranged by the user, or it is also moving (dragged to a monitor with another scale)
+                return;
+            }
+            if (now.Width == _last.Width && now.Height == _last.Height) return;
+            PixelRect area = WorkArea(MonitorFromWindow(Handle, MonitorDefaultToNearest));
+            MoveTo(WidgetPlacement.Resize(_last, now.Width, now.Height, area));
+            _host.MakeRoomFor(this, area, Pixels(Gap));
         }
 
         private void PlaceSoon() => Dispatcher.BeginInvoke(new Action(() =>
@@ -161,11 +176,12 @@ namespace CairoDesktop.Widgets
             MoveTo(WidgetPlacement.Clamp(now, WorkArea(MonitorFromRect(ref now, MonitorDefaultToNearest))));
         }
 
-        private void MoveTo(PixelRect spot)
+        public void MoveTo(PixelRect spot)
         {
             PixelRect now = Bounds;
             if (spot.Left != now.Left || spot.Top != now.Top)
                 SetWindowPos(Handle, IntPtr.Zero, spot.Left, spot.Top, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+            _last = Bounds;
         }
 
         private int Pixels(double units) =>
