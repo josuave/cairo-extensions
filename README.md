@@ -7,8 +7,9 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | Extension | What it does |
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
+| [Now Playing](src/CairoDesktop.NowPlaying) | Current track in the menu bar, with album art and play/pause/skip in its dropdown |
 
-It checks GitHub for updates in the background (see [Update checks](#update-checks)).
+Theme Manager checks GitHub for updates in the background (see [Update checks](#update-checks)).
 
 The Extension Manager that used to live here is moving into Cairo itself. The last standalone build is in [v0.1.0](../../releases/tag/v0.1.0).
 
@@ -29,6 +30,17 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 - Skips files whose name another repo already installed, reserved names (`Cairo`, `Default`), and backs up a hand-installed theme it overwrites (`.xaml.bak`).
 
 **Security:** theme XAML can instantiate .NET types when Cairo loads it. The installer rejects obvious risks (`ObjectDataProvider`, `x:Code`, code namespaces other than `System`/Cairo/ManagedShell), but it is not a sandbox. Install only repos you trust.
+
+## Now Playing
+
+Shows the current track in the menu bar (`Title · Artist`). Click it for the album art, album, player name and previous / play-pause / next buttons.
+
+- Works with anything that shows up in Windows' own media controls: Spotify, browsers, Media Player and most others. No accounts or API keys.
+- Follows the player Windows considers current, the same one your keyboard's media keys control.
+- Dimmed while paused, hidden when nothing is playing. There are no settings.
+- Buttons the player doesn't support are greyed out.
+- Needs Windows 10 version 1809 or later. On older versions it stays hidden.
+- Everything stays on your PC: it makes no network requests and saves nothing.
 
 ## Update checks
 
