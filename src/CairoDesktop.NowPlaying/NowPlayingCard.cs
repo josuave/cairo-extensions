@@ -21,10 +21,10 @@ namespace CairoDesktop.NowPlaying
 
         // 24x24 icons
         public const string NoteIcon = "M9 18V5l12-2v13 M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M21 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0";
-        private const string PlayIcon = "M7 4L20 12L7 20Z";
-        private const string PauseIcon = "M6 4H10V20H6Z M14 4H18V20H14Z";
-        private const string NextIcon = "M5 4L15 12L5 20Z M17 4H20V20H17Z";
-        private const string PreviousIcon = "M19 4L9 12L19 20Z M4 4H7V20H4Z";
+        public const string PlayIcon = "M7 4L20 12L7 20Z";
+        public const string PauseIcon = "M6 4H10V20H6Z M14 4H18V20H14Z";
+        public const string NextIcon = "M5 4L15 12L5 20Z M17 4H20V20H17Z";
+        public const string PreviousIcon = "M19 4L9 12L19 20Z M4 4H7V20H4Z";
         private const string ShuffleIcon = "M2 18H6L16 6H21 M18 3L21 6L18 9 M2 6H6L9 9.6 M13 14.4L16 18H21 M18 15L21 18L18 21";
         private const string RepeatIcon = "M17 2L21 6L17 10 M3 11V9A3 3 0 0 1 6 6H21 M7 22L3 18L7 14 M21 13V15A3 3 0 0 1 18 18H3";
         private const string RepeatOneIcon = RepeatIcon + " M11 11L12.5 10V14.5";
@@ -201,7 +201,7 @@ namespace CairoDesktop.NowPlaying
             return path;
         }
 
-        private static void SetName(Button button, string name)
+        public static void SetName(Button button, string name)
         {
             button.ToolTip = name;
             AutomationProperties.SetName(button, name);
@@ -215,7 +215,7 @@ namespace CairoDesktop.NowPlaying
             SetName(button, name);
         }
 
-        private static Button ControlButton(UIElement icon, string name, string automationId, double width, Action click)
+        public static Button ControlButton(UIElement icon, string name, string automationId, double width, Action click)
         {
             var button = new Button { Content = icon, Width = width, Height = 40, Margin = new Thickness(3, 0, 3, 0), Template = ButtonTemplate };
             // The icon inherits from the button (its logical parent), not from the template's border.

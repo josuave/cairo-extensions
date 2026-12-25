@@ -54,4 +54,11 @@ public class WeatherTests(CairoFixture fixture) : CairoTest(fixture)
         }
         await cairo.Weather.PressAsync("Escape");
     }
+
+    [Fact]
+    public async Task Weather_widget_shows_on_the_desktop()
+    {
+        var cairo = await LaunchCairoAsync();
+        await Expect(cairo.Widget("Weather")).ToBeVisibleAsync();
+    }
 }
