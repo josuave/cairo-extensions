@@ -12,6 +12,8 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Update_reports_up_to_date_for_a_pinned_tag` | Update compares commits |
 | `Background_check_flags_an_outdated_repo_in_the_menu_until_updated` | Startup check marks **Themes... (1 update)** and lists the repo in the manager; Update all clears the menu label |
 | `Rejects_text_that_is_not_a_GitHub_repo` | Bad input fails cleanly, nothing written |
+| `Menu_bar_shows_weather_and_asks_for_a_location_first` | Weather loads into the menu bar; no location yet |
+| `Choosing_a_city_shows_its_temperature_and_saves_it` | Search a city in Weather settings, pick it: the bar shows a temperature (live Open-Meteo), settings persist across restart, dropdown opens |
 
 ## Run
 
@@ -22,6 +24,7 @@ an unlocked desktop. The sandbox needs internet (it downloads from GitHub).
 ./build-cairo.ps1            # publishes Cairo v0.4.434 (the submodule) self-contained (net6) to .cairo/publish
 $env:XLTL_E2E = '1'
 dotnet test
+# one class: dotnet test --filter-class CairoExtensions.E2E.WeatherTests
 ```
 
 Building the tests also builds the extension (`net6.0-windows`, matching the self-contained Cairo) and maps it into the sandbox.

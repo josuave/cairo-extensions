@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/CairoDesktop.ThemeManager/CairoDesktop.ThemeManager.csproj" />
+    <Project Path="src/CairoDesktop.Weather/CairoDesktop.Weather.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/SampleExtension/">
@@ -15,5 +16,8 @@
   </Folder>
   <Folder Name="/tests/ThemeManager.Tests/">
     <Project Path="tests/ThemeManager.Tests/ThemeManager.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Weather.Tests/">
+    <Project Path="tests/Weather.Tests/Weather.Tests.csproj" />
   </Folder>
 </Solution>
