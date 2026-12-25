@@ -9,6 +9,7 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
 | [Weather](src/CairoDesktop.Weather) | Current conditions in the menu bar, with an hourly and 7-day forecast dropdown |
 | [Now Playing](src/CairoDesktop.NowPlaying) | Current track in the menu bar, with album art, seek bar and playback controls in its dropdown |
+| [Widgets](src/CairoDesktop.Widgets) | Desktop widgets: a clock, plus those of the other extensions |
 
 Theme Manager checks GitHub for updates in the background (see [Update checks](#update-checks)).
 
@@ -57,6 +58,17 @@ Shows the current track in the menu bar, with a small album cover and a thin pro
 - What works depends on the player. Seek bar, shuffle and repeat only appear when it offers them, and buttons it doesn't support are greyed out.
 - Needs Windows 10 version 1809 or later. On older versions it stays hidden.
 - Makes no network requests. Settings: `%LOCALAPPDATA%\Cairo Desktop\NowPlaying\settings.json`.
+
+## Widgets
+
+Puts widgets on the desktop, under your windows, in the current Cairo theme's colors. It comes with a clock, and shows the widgets of the other extensions you have installed.
+
+- **Widgets...** in the Cairo menu turns each one on or off.
+- Drag a widget to move it. It snaps to the screen edges and to other widgets. Right-click it for its size, its settings, to lock all widgets or to hide it.
+- New widgets line up from the top right. Once you move one, the others stay put too. If a monitor goes away, its widgets move to one that is left, and return when it does.
+- Settings: `%LOCALAPPDATA%\Cairo Desktop\Widgets\settings.json`.
+- Install: copy `CairoDesktop.Widgets.dll` to the Extensions folder and restart Cairo (see [Install](#install)).
+- Writing an extension? See [Desktop widgets](AGENTS.md#desktop-widgets) for how to publish one.
 
 ## Update checks
 

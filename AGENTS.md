@@ -17,6 +17,7 @@ This repo is public. In commits, PR titles/bodies and comments:
 ```
 src/<Name>/                 one folder per extension (CairoDesktop.<Name>), one DLL each
 src/Shared/                 code compiled into several extensions (namespace CairoDesktop.ManagerCommon), linked via <Compile Include="..\Shared\*.cs">
+src/Shared/Widgets/         the desktop widget contract (namespace CairoDesktop.WidgetContract), linked by every extension that publishes one
 tests/SampleExtension/      minimal example extension
 tests/CairoExtensions.E2E/  UI tests in Windows Sandbox (xltl)
 external/cairoshell/        git submodule of upstream cairoshell/cairoshell
@@ -33,6 +34,16 @@ Extensions build against Cairo's own projects in the submodule, referenced throu
 - `IShellExtension.Start()`/`Stop()` add and remove UI: Cairo menu items (`ICairoApplication.CairoMenu`), menu bar extras (`ICairoApplication.MenuBarExtensions`, usually a `UserControlMenuBarExtension`), commands (`ICairoCommand`; an `Info` implementing `ICairoShellItemCommandInfo` shows in desktop/stack file context menus). `UserControlMenuBarExtension` and `ICairoShellItemCommandInfo` live in `CairoDesktop.Infrastructure`, which needs an extra `ProjectReference` (same attributes as the others).
 - Constructor parameters are injected from Cairo's container (`ICairoApplication`, `IThemeService`, `Settings`, ...).
 - See `tests/SampleExtension/SampleExtension.cs` for the smallest working example.
+
+## Desktop widgets
+
+Any extension can put a widget on the desktop. `src/CairoDesktop.Widgets` shows them and handles the panel, theme colors, dragging, snapping, size, position and on/off; the extension only supplies the content.
+
+1. Link the contract: `<Compile Include="..\Shared\Widgets\*.cs" Link="Shared\%(Filename)%(Extension)" />`.
+2. In `Start()`: `_widget = new Widget { Id = "Weather", Name = "Weather", Create = () => new WeatherWidget(_service) }; _widget.Publish();`. In `Stop()`: `_widget.Unpublish()`.
+3. `Create` returns any WPF element. Text inherits the theme's color. Give it a fixed width (220 lines up with the others) and subscribe to events on `Loaded`, unsubscribe on `Unloaded`.
+
+The contract is source code passed around as BCL types, not a shared DLL: Cairo's loader gives up on all remaining extensions if one of them is missing a reference. Only add keys to it, never rename or retype them, because extensions built at different times run together.
 
 ## Target frameworks
 
