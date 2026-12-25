@@ -27,6 +27,11 @@ namespace CairoDesktop.ClipboardHistory
         [JsonIgnore]
         public object Thumbnail { get; set; }
 
+        /// <summary>What the text looks like (a link, a color...). Worked out when first shown.</summary>
+        [JsonIgnore]
+        public ClipContent Content => _content ?? (_content = Kind == ClipKind.Text ? ClipContent.Of(Text) : new ClipContent());
+        private ClipContent _content;
+
         [JsonIgnore]
         public bool HasFormatting => Html != null || Rtf != null;
 
@@ -77,7 +82,17 @@ namespace CairoDesktop.ClipboardHistory
             {
                 case ClipKind.Image: return Width + " × " + Height + " · " + age;
                 case ClipKind.Files: return (Files.Length == 1 ? "1 file" : Files.Length + " files") + " · " + age;
-                default: return age;
+                default:
+                    switch (Content.Type)
+                    {
+                        case ContentType.Link: return (Content.Path == null ? "Link" : Shorten(Content.Path, 80)) + " · " + age;
+                        case ContentType.Email: return "Email · " + age;
+                        case ContentType.Color: return "Color · " + age;
+                        case ContentType.Code:
+                            int lines = ClipContent.LineCount(Text);
+                            return (lines == 1 ? "Code" : "Code · " + lines + " lines") + " · " + age;
+                        default: return age;
+                    }
             }
         }
 

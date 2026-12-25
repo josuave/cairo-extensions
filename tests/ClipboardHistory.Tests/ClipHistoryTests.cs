@@ -149,4 +149,20 @@ public class ClipHistoryTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void Copied_is_raised_for_new_and_reused_entries_only()
+    {
+        var h = new ClipHistory();
+        int copied = 0;
+        h.Copied += (s, e) => copied++;
+        ClipEntry a = Text("a");
+        h.Add(a);
+        h.Touch(a);
+        Assert.Equal(2, copied);
+        h.SetPinned(a, true);
+        h.Remove(a);
+        h.ClearRecent();
+        Assert.Equal(2, copied);
+    }
 }

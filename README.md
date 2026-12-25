@@ -51,9 +51,11 @@ Puts the current conditions in the menu bar (line icon + temperature). Click it 
 Adds a clipboard icon to the menu bar. Click it to see what you copied (text, images and files), type to search, and click an entry to put it back on the clipboard.
 
 - Unlike Win+V, it has a search box and lists copied files. It works whether or not Windows' own clipboard history is on. It copies only; you paste with Ctrl+V.
+- Shows things as what they are: links by domain, colors (`#1E90FF`, `rgb(...)`) as a swatch, code in a code font, files with their Windows icon, images as a preview. It is worked out from the copied text alone; nothing is looked up online.
+- The icon shows a brief check mark when a copy is recorded. Animations follow Windows' **Animation effects** setting.
 - **Keyboard**: the search box has focus when the dropdown opens. Up/Down pick an entry, Enter copies it, Esc closes.
 - **Formatting** is kept. Hold Shift while clicking (or press Shift+Enter) to copy as plain text.
-- **Pin** an entry to keep it at the top and across restarts. **Clear unpinned** forgets the rest.
+- **Pin** an entry to keep it in its own section and across restarts. **Clear unpinned** forgets the rest.
 - **Pause recording** stops it until you resume, including after a restart.
 - Limits: 200 unpinned entries or 64 MB, whichever comes first. Text over 1 million characters and images over 20 MB are not recorded.
 - Icons from [Lucide](https://lucide.dev) (ISC).

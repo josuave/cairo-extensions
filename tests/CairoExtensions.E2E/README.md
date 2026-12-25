@@ -17,6 +17,8 @@ starts Cairo with the extensions installed, and drives it through UI Automation.
 | `Lists_searches_and_copies_back` | Clipboard History lists text, files and images; search and Enter put an entry back on the clipboard |
 | `Skips_copies_marked_private` | A copy flagged with `ExcludeClipboardContentFromMonitorProcessing` never shows up |
 | `Pins_survive_a_restart_and_nothing_else_does` | Pinned entries come back after a Cairo restart, unpinned ones don't |
+| `Typing_goes_to_the_search_box_and_the_buttons_work` | The search box has focus on open; Remove, Pause/Resume and Clear unpinned |
+| `Shows_each_kind_of_content` | A link, color, code, email, files, image and pin in dark and light themes; saves screenshots when `THEMEMANAGER_SCREENSHOTS` is set |
 
 ## Run
 

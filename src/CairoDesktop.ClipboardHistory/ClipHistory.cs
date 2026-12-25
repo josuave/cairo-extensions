@@ -22,6 +22,8 @@ namespace CairoDesktop.ClipboardHistory
         }
 
         public event EventHandler Changed;
+        /// <summary>Something was copied, in another app or from the list. Never raised for copies that were skipped as private.</summary>
+        public event EventHandler Copied;
         /// <summary>The set of pinned entries changed, so what is saved on disk is out of date.</summary>
         public event EventHandler PinsChanged;
 
@@ -53,6 +55,7 @@ namespace CairoDesktop.ClipboardHistory
                 Trim();
             }
             Changed?.Invoke(this, EventArgs.Empty);
+            Copied?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>The entry was copied again from the list.</summary>
@@ -61,6 +64,7 @@ namespace CairoDesktop.ClipboardHistory
             entry.CopiedUtc = DateTime.UtcNow;
             if (_recent.Remove(entry)) _recent.Insert(0, entry);
             Changed?.Invoke(this, EventArgs.Empty);
+            Copied?.Invoke(this, EventArgs.Empty);
         }
 
         public void SetPinned(ClipEntry entry, bool pinned)
