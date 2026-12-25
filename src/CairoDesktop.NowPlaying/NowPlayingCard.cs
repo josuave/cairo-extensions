@@ -32,14 +32,14 @@ namespace CairoDesktop.NowPlaying
         private readonly NowPlayingService _service;
         private readonly DispatcherTimer _tick = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
         private readonly ImageBrush _tint = new ImageBrush { Stretch = Stretch.UniformToFill };
-        private readonly Border _wash = new Border { CornerRadius = new CornerRadius(4), Opacity = 0.4 };
+        private readonly Border _wash = new Border { CornerRadius = new CornerRadius(4), Opacity = 0.25 };
         private readonly ImageBrush _artBrush = new ImageBrush { Stretch = Stretch.UniformToFill };
         private readonly Border _art = new Border { Width = ArtWidth, CornerRadius = new CornerRadius(8) };
         private readonly FrameworkElement _noArt;
         private readonly TextBlock _title = Line(16, FontWeights.SemiBold, 1);
         private readonly TextBlock _artist = Line(13, FontWeights.Normal, 0.85);
-        private readonly TextBlock _album = Line(12, FontWeights.Normal, 0.65);
-        private readonly TextBlock _elapsed = Line(11, FontWeights.Normal, 0.7), _total = Line(11, FontWeights.Normal, 0.7);
+        private readonly TextBlock _album = Line(12, FontWeights.Normal, 0.8);
+        private readonly TextBlock _elapsed = Line(11, FontWeights.Normal, 0.8), _total = Line(11, FontWeights.Normal, 0.8);
         private readonly Slider _seek;
         private readonly StackPanel _timeline = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
         private readonly Path _playPauseIcon = Icon(PlayIcon, 20), _repeatIcon = Icon(RepeatIcon, 16, outline: true);

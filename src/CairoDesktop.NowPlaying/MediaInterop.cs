@@ -102,6 +102,34 @@ namespace CairoDesktop.NowPlaying
             finally { WindowsDeleteString(hstring); }
         }
 
+        /// <summary>These read and release an IReference returned by <see cref="IPlaybackInfo"/>; null when there is none.</summary>
+        public static bool? TakeBoolean(IntPtr reference) =>
+            TakeReference<GetByte, bool>(reference, (GetByte get, out bool value) => { int hr = get(reference, out byte b); value = b != 0; return hr; });
+
+        public static double? TakeDouble(IntPtr reference) =>
+            TakeReference<GetDouble, double>(reference, (GetDouble get, out double value) => get(reference, out value));
+
+        public static RepeatMode? TakeRepeatMode(IntPtr reference) =>
+            TakeReference<GetInt, RepeatMode>(reference, (GetInt get, out RepeatMode value) => { int hr = get(reference, out int i); value = (RepeatMode)i; return hr; });
+
+        private static T? TakeReference<TGetter, T>(IntPtr reference, Read<TGetter, T> read) where T : struct
+        {
+            if (reference == IntPtr.Zero) return null;
+            try
+            {
+                // get_Value follows the three methods each of IUnknown and IInspectable.
+                IntPtr getValue = Marshal.ReadIntPtr(Marshal.ReadIntPtr(reference), 6 * IntPtr.Size);
+                Marshal.ThrowExceptionForHR(read(Marshal.GetDelegateForFunctionPointer<TGetter>(getValue), out T value));
+                return value;
+            }
+            finally { Marshal.Release(reference); }
+        }
+
+        private delegate int Read<TGetter, T>(TGetter getter, out T value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int GetByte(IntPtr self, out byte value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int GetDouble(IntPtr self, out double value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int GetInt(IntPtr self, out int value);
+
         private static async Task Completed(object operation)
         {
             var info = (IAsyncInfo)operation;
@@ -276,9 +304,11 @@ namespace CairoDesktop.NowPlaying
         IPlaybackControls GetControls();
         PlaybackStatus GetPlaybackStatus();
         IntPtr GetPlaybackType();
-        IReferenceRepeatMode GetAutoRepeatMode(); // null when the player doesn't say
-        IReferenceDouble GetPlaybackRate();
-        IReferenceBoolean IsShuffleActive();
+        // IReference<T>, or zero when the player doesn't say. Raw pointers for MediaInterop.Take*, because .NET Framework
+        // turns an IReference<T> into a plain boxed value by itself, and .NET 5+ doesn't.
+        IntPtr GetAutoRepeatMode();
+        IntPtr GetPlaybackRate();
+        IntPtr IsShuffleActive();
     }
 
     /// <summary>Times are TimeSpan ticks; the last one is a FILETIME.</summary>
@@ -301,30 +331,6 @@ namespace CairoDesktop.NowPlaying
         void GetIids(); void GetRuntimeClassName(); void GetTrustLevel();
         ISession GetAt(uint index);
         uint GetSize();
-    }
-
-    // IReference<bool>
-    [ComImport, Guid("3C00FD60-2950-5939-A21A-2D12C5A01B8A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    internal interface IReferenceBoolean
-    {
-        void GetIids(); void GetRuntimeClassName(); void GetTrustLevel();
-        byte GetValue();
-    }
-
-    // IReference<double>
-    [ComImport, Guid("2F2D6C29-5473-5F3E-92E7-96572BB990E2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    internal interface IReferenceDouble
-    {
-        void GetIids(); void GetRuntimeClassName(); void GetTrustLevel();
-        double GetValue();
-    }
-
-    // IReference<MediaPlaybackAutoRepeatMode>
-    [ComImport, Guid("50A7F41F-58D5-5C4D-9475-8DD1ACD65836"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    internal interface IReferenceRepeatMode
-    {
-        void GetIids(); void GetRuntimeClassName(); void GetTrustLevel();
-        RepeatMode GetValue();
     }
 
     /// <summary>WinRT booleans are one byte.</summary>

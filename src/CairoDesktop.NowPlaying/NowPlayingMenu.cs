@@ -232,24 +232,31 @@ namespace CairoDesktop.NowPlaying
         {
             IReadOnlyList<Player> players = _service.Players;
             string picked = _service.PickedPlayer;
-            // Rebuild only on a real change, so an open menu doesn't lose its highlight on every update.
-            string key = picked + "\n" + string.Join("\n", players.Select(p => p.Id));
-            if (key == _playersKey) return;
-            _playersKey = key;
+            // Rebuild only when players come or go: removing the item just clicked would close the dropdown.
+            string key = string.Join("\n", players.Select(p => p.Id));
+            if (key != _playersKey)
+            {
+                _playersKey = key;
+                RebuildPlayers(players);
+            }
+            foreach (MenuItem item in _playerItems) item.IsChecked = (string)item.Tag == picked;
+        }
 
+        private void RebuildPlayers(IReadOnlyList<Player> players)
+        {
             foreach (MenuItem item in _playerItems) _root.Items.Remove(item);
             _playerItems.Clear();
             // Only worth showing once there is something to switch to.
             _playersSeparator.Visibility = players.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
             if (players.Count < 2) return;
             int at = _root.Items.IndexOf(_playersSeparator) + 1;
-            AddPlayer(at++, "Automatic", null, picked);
-            foreach (Player player in players) AddPlayer(at++, player.Name, player.Id, picked);
+            AddPlayer(at++, "Automatic", null);
+            foreach (Player player in players) AddPlayer(at++, player.Name, player.Id);
         }
 
-        private void AddPlayer(int at, string name, string id, string picked)
+        private void AddPlayer(int at, string name, string id)
         {
-            var item = new MenuItem { Header = name, IsChecked = id == picked, StaysOpenOnClick = true, Style = _itemStyle };
+            var item = new MenuItem { Header = name, Tag = id, StaysOpenOnClick = true, Style = _itemStyle };
             if (id == null) item.ToolTip = "Follow whichever player Windows considers current";
             item.Click += (s, e) => _service.Pick(id);
             AutomationProperties.SetAutomationId(item, "NowPlayingPlayer");

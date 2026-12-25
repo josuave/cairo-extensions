@@ -45,6 +45,8 @@ namespace CairoDesktop.NowPlaying
         private const int TintPixels = 8;  // stretched back up, this is a soft wash of the cover's colors
         private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(1), MaxNotReadyRetry = TimeSpan.FromSeconds(30), MaxRetry = TimeSpan.FromMinutes(5);
         private const int NotReady = unchecked((int)0x80070015); // ERROR_NOT_READY
+        /// <summary>Some players report a seek only seconds later. Until then, or this long at most, show where the user went.</summary>
+        private static readonly TimeSpan SeekSettle = TimeSpan.FromSeconds(6);
 
         private readonly Dispatcher _dispatcher;
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
@@ -63,6 +65,8 @@ namespace CairoDesktop.NowPlaying
         private EventToken _playbackToken, _propertiesToken, _timelineToken;
         private TrackDetails _details;
         private string _app;
+        private TimeSpan _seekTo;
+        private DateTime _seekUtc; // when the player accepted a seek it has not reported yet; default when there is none
         private List<Player> _players = new List<Player>();
 
         /// <summary>Null when nothing is playing or paused.</summary>
@@ -183,19 +187,19 @@ namespace CairoDesktop.NowPlaying
             if (_detailsStale || _details == null)
             {
                 _detailsStale = false;
+                string oldTitle = _details?.Title;
                 _details = await ReadDetailsAsync(_session).ConfigureAwait(false);
                 if (_details == null) return null;
+                if (_details.Title != oldTitle) _seekUtc = default;
             }
 
             IPlaybackControls controls = info.GetControls();
             bool playing = status == PlaybackStatus.Playing;
-            ITimelineProperties timeline = _session.GetTimelineProperties();
             return new Track
             {
                 Details = _details,
                 App = _app,
-                Timeline = timeline == null ? null : PlaybackTimeline.Create(timeline.GetStartTime(), timeline.GetEndTime(),
-                    timeline.GetPosition(), timeline.GetLastUpdatedTime(), playing ? info.GetPlaybackRate()?.GetValue() ?? 1 : 0),
+                Timeline = ReadTimeline(playing ? MediaInterop.TakeDouble(info.GetPlaybackRate()) ?? 1 : 0),
                 IsPlaying = playing,
                 CanPlayPause = controls.IsPlayPauseToggleEnabled() != 0 || (playing ? controls.IsPauseEnabled() : controls.IsPlayEnabled()) != 0,
                 CanNext = controls.IsNextEnabled() != 0,
@@ -203,9 +207,28 @@ namespace CairoDesktop.NowPlaying
                 CanSeek = controls.IsPlaybackPositionEnabled() != 0,
                 CanShuffle = controls.IsShuffleEnabled() != 0,
                 CanRepeat = controls.IsRepeatEnabled() != 0,
-                Shuffle = (info.IsShuffleActive()?.GetValue() ?? 0) != 0,
-                Repeat = info.GetAutoRepeatMode()?.GetValue() ?? RepeatMode.None,
+                Shuffle = MediaInterop.TakeBoolean(info.IsShuffleActive()) ?? false,
+                Repeat = MediaInterop.TakeRepeatMode(info.GetAutoRepeatMode()) ?? RepeatMode.None,
             };
+        }
+
+        private PlaybackTimeline ReadTimeline(double rate)
+        {
+            ITimelineProperties timeline = _session.GetTimelineProperties();
+            if (timeline == null) return null;
+            long position = timeline.GetPosition(), reported = timeline.GetLastUpdatedTime();
+            if (_seekUtc != default)
+            {
+                TimeSpan left = SeekSettle - (DateTime.UtcNow - _seekUtc);
+                if (left <= TimeSpan.Zero || reported > _seekUtc.ToFileTimeUtc()) _seekUtc = default;
+                else
+                {
+                    position = _seekTo.Ticks;
+                    reported = _seekUtc.ToFileTimeUtc();
+                    _retry.Change(left + TimeSpan.FromMilliseconds(50), Timeout.InfiniteTimeSpan); // in case the player never reports it
+                }
+            }
+            return PlaybackTimeline.Create(timeline.GetStartTime(), timeline.GetEndTime(), position, reported, rate);
         }
 
         /// <summary>Lists the players and returns the picked one, or the one Windows suggests.</summary>
@@ -294,18 +317,22 @@ namespace CairoDesktop.NowPlaying
 
         public void Previous() => Send(session => session.TrySkipPreviousAsync());
 
-        public void Seek(TimeSpan position) => Send(session => session.TryChangePlaybackPositionAsync(position.Ticks));
+        public void Seek(TimeSpan position) => Send(session => session.TryChangePlaybackPositionAsync(position.Ticks), () =>
+        {
+            _seekTo = position;
+            _seekUtc = DateTime.UtcNow;
+        });
 
         public void SetShuffle(bool on) => Send(session => session.TryChangeShuffleActiveAsync(on ? (byte)1 : (byte)0));
 
         public void SetRepeat(RepeatMode mode) => Send(session => session.TryChangeAutoRepeatModeAsync(mode));
 
-        private void Send(Func<ISession, object> command) => Task.Run(async () =>
+        private void Send(Func<ISession, object> command, Action accepted = null) => Task.Run(async () =>
         {
             await _gate.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (!_disposed && _session != null) await MediaInterop.RunAsync(command(_session)).ConfigureAwait(false);
+                if (!_disposed && _session != null && await MediaInterop.RunAsync(command(_session)).ConfigureAwait(false)) accepted?.Invoke();
             }
             catch (Exception ex) { ShellLogger.Warning($"NowPlaying: command failed: {ex.Message}"); }
             finally { _gate.Release(); }
@@ -331,6 +358,7 @@ namespace CairoDesktop.NowPlaying
             ISession session = _session;
             _session = null;
             _details = null;
+            _seekUtc = default;
             if (session == null) return;
             // The player may be gone already.
             try { session.RemovePlaybackInfoChanged(_playbackToken); } catch { }

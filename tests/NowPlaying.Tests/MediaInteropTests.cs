@@ -22,12 +22,9 @@ namespace NowPlaying.Tests
         }
 
         [Fact]
-        public void Collection_and_nullable_guids_match_their_type_arguments()
+        public void Collection_guids_match_their_type_arguments()
         {
             Assert.Equal(Derive($"pinterface({{bbe1fa4c-b0e3-4583-baef-1f1b2e483e56}};{Class(Session, typeof(ISession).GUID)})"), typeof(ISessionList).GUID);
-            Assert.Equal(Reference("b1"), typeof(IReferenceBoolean).GUID);
-            Assert.Equal(Reference("f8"), typeof(IReferenceDouble).GUID);
-            Assert.Equal(Reference("enum(Windows.Media.MediaPlaybackAutoRepeatMode;i4)"), typeof(IReferenceRepeatMode).GUID);
         }
 
         [Fact]
@@ -48,7 +45,6 @@ namespace NowPlaying.Tests
 
         private static string Class(string name, Guid iid) => $"rc(Windows.Media.Control.{name};{{{iid}}})";
         private static Guid Operation(string arg) => Derive($"pinterface({{9fc2b0bb-e446-44e2-aa61-9cab8f636af2}};{arg})");
-        private static Guid Reference(string arg) => Derive($"pinterface({{61c17706-2d65-11e0-9ae8-d48564015472}};{arg})");
         private static Guid Handler(string sender, string args) => Derive($"pinterface({{9de1c534-6ae1-11e0-84e1-18a905bcc53f}};{sender};{args})");
 
         /// <summary>WinRT's rule for generic interfaces: a version 5 UUID of the type signature.</summary>
