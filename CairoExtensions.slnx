@@ -7,11 +7,15 @@
     <Project Path="external/cairoshell/Cairo Desktop/CairoDesktop.Interop/CairoDesktop.Interop.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/CairoDesktop.SystemStats/CairoDesktop.SystemStats.csproj" />
     <Project Path="src/CairoDesktop.ThemeManager/CairoDesktop.ThemeManager.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/SampleExtension/">
     <Project Path="tests/SampleExtension/CairoDesktop.SampleExtension.csproj" />
+  </Folder>
+  <Folder Name="/tests/SystemStats.Tests/">
+    <Project Path="tests/SystemStats.Tests/SystemStats.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/ThemeManager.Tests/">
     <Project Path="tests/ThemeManager.Tests/ThemeManager.Tests.csproj" />

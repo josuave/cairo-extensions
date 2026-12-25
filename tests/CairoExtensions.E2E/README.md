@@ -12,6 +12,8 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Update_reports_up_to_date_for_a_pinned_tag` | Update compares commits |
 | `Background_check_flags_an_outdated_repo_in_the_menu_until_updated` | Startup check marks **Themes... (1 update)** and lists the repo in the manager; Update all clears the menu label |
 | `Rejects_text_that_is_not_a_GitHub_repo` | Bad input fails cleanly, nothing written |
+| `Menu_bar_shows_network_cpu_and_memory` | System Stats loads into the menu bar and shows live numbers |
+| `Hiding_network_leaves_cpu_and_memory_and_is_remembered` | The dropdown choice changes the bar and survives a restart |
 
 ## Run
 
@@ -25,7 +27,7 @@ dotnet test
 ```
 
 Building the tests also builds the extension (`net6.0-windows`, matching the self-contained Cairo) and maps it into the sandbox.
-Override with `CAIRO_DIR` / `THEMEMANAGER_DIR`. Without `XLTL_E2E=1` every test is skipped.
+Override with `CAIRO_DIR` / `THEMEMANAGER_DIR` / `SYSTEMSTATS_DIR`. Without `XLTL_E2E=1` every test is skipped.
 
 Against an xltl checkout (current main) instead of the [nuget.org package](https://www.nuget.org/packages/Xltl.Xunit): `dotnet test -p:XltlSource=C:\src\xltl`.
 Failure screenshots and traces land in `bin/<config>/net11.0-windows/artifacts/<sandbox id>/`.

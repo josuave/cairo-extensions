@@ -14,7 +14,7 @@ public abstract class CairoTest(CairoFixture fixture) : SandboxTest(fixture)
     protected async Task<CairoUi> LaunchCairoAsync(Func<Task>? prepare = null)
     {
         await Sandbox.RunAsync("cmd.exe",
-            $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & del /q ""{CairoFixture.UpdateChecksPath}"" & exit /b 0");
+            $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoFixture.SystemStatsDataDir}"" & del /q ""{CairoFixture.UpdateChecksPath}"" & exit /b 0");
         await Sandbox.Files.WriteAllTextAsync(CairoFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
         if (prepare != null) await prepare();
         return await StartCairoAsync();
@@ -97,6 +97,10 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
 
     /// <summary>A MessageBox by title. Owned dialogs can sit under their owner in the UIA tree, so search the whole desktop.</summary>
     public Locator Dialog(string title) => sandbox.Desktop.GetByRole(ControlType.Window, title);
+
+    // System Stats
+    public Locator SystemStats => MenuBar.GetByAutomationId("SystemStatsMenuItem");
+    public Locator SystemStatsShowNetwork => SystemStats.GetByAutomationId("SystemStatsShowNetwork");
 
     public async Task OpenManagerAsync()
     {

@@ -74,7 +74,7 @@ WPF builds there but can't run, so UI behavior can only be verified on Windows. 
 
 1. Create `src/CairoDesktop.<Name>/` with a csproj copied from an existing extension (same TFMs, `$(CairoSource)` references, `CopyLocalLockFileAssemblies=false`), a registrant and an `IShellExtension`.
 2. Add the project to `CairoExtensions.slnx` under `/src/`.
-3. `.github/workflows/build.yml`: add a `dotnet build` line and make sure the upload-artifact paths include its DLL (today they match `CairoDesktop.*Manager.dll`).
+3. `.github/workflows/build.yml`: add a `dotnet build` line (the upload-artifact paths already match `CairoDesktop.*.dll`) and a `dotnet test` line for any unit test project.
 4. `.github/workflows/release.yml`: add the name to the `foreach ($name in ...)` list.
 5. `README.md`: add a row to the extensions table and a section describing it, including any security notes.
 6. Add E2E tests if it has UI, unit tests for logic.

@@ -7,8 +7,9 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | Extension | What it does |
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
+| [System Stats](src/CairoDesktop.SystemStats) | CPU, memory and network speed in the menu bar, with graphs in a dropdown |
 
-It checks GitHub for updates in the background (see [Update checks](#update-checks)).
+Theme Manager checks GitHub for updates in the background (see [Update checks](#update-checks)).
 
 The Extension Manager that used to live here is moving into Cairo itself. The last standalone build is in [v0.1.0](../../releases/tag/v0.1.0).
 
@@ -29,6 +30,17 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 - Skips files whose name another repo already installed, reserved names (`Cairo`, `Default`), and backs up a hand-installed theme it overwrites (`.xaml.bak`).
 
 **Security:** theme XAML can instantiate .NET types when Cairo loads it. The installer rejects obvious risks (`ObjectDataProvider`, `x:Code`, code namespaces other than `System`/Cairo/ManagedShell), but it is not a sandbox. Install only repos you trust.
+
+## System Stats
+
+Shows network speed, CPU and memory use in the menu bar, updated every 2 seconds. Click it for graphs of the last two minutes, memory in GB and a shortcut to Task Manager.
+
+- Choose what the menu bar shows with **Show CPU**, **Show memory** and **Show network** in the dropdown. At least one stays on. Saved to `%LOCALAPPDATA%\Cairo Desktop\SystemStats\settings.json`.
+- In the network graph the solid line is download and the dashed line is upload. Speeds are in bytes (MB/s), so 8 times smaller than the bits Task Manager shows (Mbps).
+- Network counts physical adapters only, so VPN and virtual switch traffic isn't counted twice.
+- CPU is the share of time the processors were busy. Task Manager also weighs in clock speed, so its number can differ.
+- Reads local Windows counters only: nothing is sent anywhere and it needs no admin rights.
+- Install: copy `CairoDesktop.SystemStats.dll` to the Extensions folder and restart Cairo (see [Install](#install)).
 
 ## Update checks
 
