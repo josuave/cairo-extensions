@@ -8,20 +8,32 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/CairoDesktop.ClipboardHistory/CairoDesktop.ClipboardHistory.csproj" />
+    <Project Path="src/CairoDesktop.NowPlaying/CairoDesktop.NowPlaying.csproj" />
+    <Project Path="src/CairoDesktop.SystemStats/CairoDesktop.SystemStats.csproj" />
     <Project Path="src/CairoDesktop.ThemeManager/CairoDesktop.ThemeManager.csproj" />
     <Project Path="src/CairoDesktop.Weather/CairoDesktop.Weather.csproj" />
+    <Project Path="src/CairoDesktop.Widgets/CairoDesktop.Widgets.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/ClipboardHistory.Tests/">
     <Project Path="tests/ClipboardHistory.Tests/ClipboardHistory.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/NowPlaying.Tests/">
+    <Project Path="tests/NowPlaying.Tests/NowPlaying.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/SampleExtension/">
     <Project Path="tests/SampleExtension/CairoDesktop.SampleExtension.csproj" />
+  </Folder>
+  <Folder Name="/tests/SystemStats.Tests/">
+    <Project Path="tests/SystemStats.Tests/SystemStats.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/ThemeManager.Tests/">
     <Project Path="tests/ThemeManager.Tests/ThemeManager.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Weather.Tests/">
     <Project Path="tests/Weather.Tests/Weather.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Widgets.Tests/">
+    <Project Path="tests/Widgets.Tests/Widgets.Tests.csproj" />
   </Folder>
 </Solution>
