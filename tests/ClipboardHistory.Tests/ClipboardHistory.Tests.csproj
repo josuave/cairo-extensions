@@ -6,7 +6,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\src\CairoDesktop.ClipboardHistory\ClipEntry.cs;..\..\src\CairoDesktop.ClipboardHistory\ClipContent.cs;..\..\src\CairoDesktop.ClipboardHistory\ClipHistory.cs;..\..\src\CairoDesktop.ClipboardHistory\ClipboardPrivacy.cs;..\..\src\CairoDesktop.ClipboardHistory\ClipStorage.cs;..\..\src\Shared\TokenStore.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\CairoDesktop.ClipboardHistory\ClipEntry.cs;..\..\src\CairoDesktop.ClipboardHistory\ClipContent.cs;..\..\src\CairoDesktop.ClipboardHistory\ClipHistory.cs;..\..\src\CairoDesktop.ClipboardHistory\ClipboardPrivacy.cs;..\..\src\CairoDesktop.ClipboardHistory\ClipStorage.cs;..\..\src\CairoDesktop.ClipboardHistory\VirtualFile.cs;..\..\src\Shared\TokenStore.cs" Link="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

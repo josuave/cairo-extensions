@@ -1,4 +1,5 @@
 using CairoDesktop.ManagerCommon;
+using ManagedShell.Common.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,6 +7,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -33,6 +35,8 @@ namespace CairoDesktop.ClipboardHistory
         private readonly FrameworkElement _iconCheck = ClipboardIcons.Create(ClipboardIcons.InnerCheck, 16);
         private readonly DispatcherTimer _closing = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(550) };
         private bool _subscribed;
+        private Row _pressed; // the row a drag would take
+        private Point _pressedAt;
 
         public ClipboardMenu(ClipboardService service)
         {
@@ -151,6 +155,8 @@ namespace CairoDesktop.ClipboardHistory
             ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
             VirtualizingPanel.SetScrollUnit(_list, ScrollUnit.Pixel);
             _list.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnRowButton));
+            _list.PreviewMouseLeftButtonDown += OnRowPressed;
+            _list.PreviewMouseMove += OnMouseMoved;
             _list.PreviewMouseLeftButtonUp += OnRowClicked;
             AutomationProperties.SetAutomationId(_list, "ClipboardList");
             AutomationProperties.SetAutomationId(_emptyText, "ClipboardEmpty");
@@ -296,19 +302,93 @@ namespace CairoDesktop.ClipboardHistory
             else _service.History.Remove(row.Entry);
         }
 
+        private void OnRowPressed(object sender, MouseButtonEventArgs e)
+        {
+            _pressed = RowAt(e);
+            _pressedAt = e.GetPosition(_list);
+        }
+
+        private void OnMouseMoved(object sender, MouseEventArgs e)
+        {
+            if (_pressed == null) return;
+            if (e.LeftButton != MouseButtonState.Pressed || _closing.IsEnabled)
+            {
+                _pressed = null;
+                return;
+            }
+            Vector moved = e.GetPosition(_list) - _pressedAt;
+            if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            Row row = _pressed;
+            _pressed = null;
+            e.Handled = true;
+            Drag(row);
+        }
+
         private void OnRowClicked(object sender, MouseButtonEventArgs e)
         {
-            // The row under the mouse, unless the click was on one of its buttons or the scroll bar.
+            _pressed = null;
+            if (!(RowAt(e) is Row row)) return;
+            e.Handled = true;
+            Use(row);
+        }
+
+        /// <summary>The row under the mouse, unless it is on one of the row's buttons or the scroll bar.</summary>
+        private Row RowAt(RoutedEventArgs e)
+        {
             for (var d = e.OriginalSource as DependencyObject; d != null && d != _list; d = VisualTreeHelper.GetParent(d))
             {
-                if (d is ButtonBase || d is ScrollBar) return;
-                if (d is ListBoxItem item && item.DataContext is Row row)
-                {
-                    e.Handled = true;
-                    Use(row);
-                    return;
-                }
+                if (d is ButtonBase || d is ScrollBar) return null;
+                if (d is ListBoxItem item) return item.DataContext as Row;
             }
+            return null;
+        }
+
+        private void Drag(Row row)
+        {
+            bool plainText = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            try
+            {
+                // Out of the way of what is below it, and it can't stay open without the mouse anyway.
+                _list.ReleaseMouseCapture();
+                _root.IsSubmenuOpen = false;
+                Mouse.Capture(null);
+                ClipDrag.Run(this, row.Entry, plainText, GhostOf(row.Entry));
+            }
+            catch (Exception e)
+            {
+                // Such as an app that fails while taking the drop. Not worth the user's shell.
+                ShellLogger.Warning($"ClipboardHistory: the drag failed: {e.GetType().Name}");
+            }
+        }
+
+        /// <summary>What follows the pointer during a drag: the thumbnail, or the entry's tile with a line of text.</summary>
+        private static FrameworkElement GhostOf(ClipEntry entry)
+        {
+            var row = new Row(entry, DateTime.UtcNow);
+            FrameworkElement content;
+            if (row.ThumbnailBrush is Brush thumbnail)
+            {
+                content = new Border { Width = row.ThumbnailWidth, Height = row.ThumbnailHeight, CornerRadius = new CornerRadius(6), Background = thumbnail };
+            }
+            else
+            {
+                FrameworkElement tile = row.IsColor ? new Border { Background = row.Swatch, CornerRadius = new CornerRadius(5) }
+                    : row.ShellIcon != null ? new Image { Source = row.ShellIcon }
+                    : ClipboardIcons.Create(row.Icon, 20);
+                tile.Width = tile.Height = 20;
+                tile.Margin = new Thickness(0, 0, 8, 0);
+                var text = new TextBlock { Text = row.Title, FontSize = 12, MaxWidth = 190, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+                if (row.IsCode) text.FontFamily = new FontFamily("Consolas");
+                var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(3, 1, 4, 1) };
+                panel.Children.Add(tile);
+                panel.Children.Add(text);
+                content = panel;
+            }
+            var card = new Border { Child = content, CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1), Padding = new Thickness(5) };
+            card.SetResourceReference(Border.BackgroundProperty, "MenuBackgroundGradient");
+            card.SetResourceReference(Border.BorderBrushProperty, "MenuSeparator");
+            card.SetResourceReference(TextElement.ForegroundProperty, "MenuItemForeground");
+            return card;
         }
 
         private void Use(Row row)

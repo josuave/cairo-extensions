@@ -19,6 +19,9 @@ starts Cairo with the extensions installed, and drives it through UI Automation.
 | `Pins_survive_a_restart_and_nothing_else_does` | Pinned entries come back after a Cairo restart, unpinned ones don't |
 | `Typing_goes_to_the_search_box_and_the_buttons_work` | The search box has focus on open; Remove, Pause/Resume and Clear unpinned |
 | `Shows_each_kind_of_content` | A link, color, code, email, files, image and pin in dark and light themes; saves screenshots when `THEMEMANAGER_SCREENSHOTS` is set |
+| `Drags_an_image_and_a_file_into_a_folder` | Real mouse drags into an Explorer folder: the image arrives as a PNG, the file as a copy; the list and clipboard are unchanged |
+| `Drags_text_and_Escape_cancels` | Text dropped in a text box; Esc cancels and the dropdown opens again; the row buttons don't start a drag; a click still copies |
+| `Cairos_desktop_cannot_move_the_original` | Cairo's desktop, which moves dropped files, can only copy ours (with Ctrl) |
 
 ## Run
 

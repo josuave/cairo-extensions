@@ -29,11 +29,13 @@ namespace CairoDesktop.ClipboardHistory
         public const string Trash = "M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2";
         public const string Remove = "M18 6L6 18 M6 6l12 12";
 
-        public static FrameworkElement Create(string geometry, double size)
+        public static FrameworkElement Create(string geometry, double size) => Create(Geometry.Parse(geometry), size);
+
+        public static FrameworkElement Create(Geometry geometry, double size)
         {
             var path = new Path
             {
-                Data = Geometry.Parse(geometry),
+                Data = geometry,
                 StrokeThickness = 2,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,

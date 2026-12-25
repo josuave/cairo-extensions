@@ -228,7 +228,7 @@ namespace CairoDesktop.ClipboardHistory
             }));
         }
 
-        private static DataObject ToDataObject(ClipEntry entry, bool plainText)
+        internal static DataObject ToDataObject(ClipEntry entry, bool plainText)
         {
             var data = new DataObject();
             switch (entry.Kind)
