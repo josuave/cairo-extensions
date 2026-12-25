@@ -15,6 +15,7 @@ public abstract class CairoTest(CairoFixture fixture) : SandboxTest(fixture)
     {
         await Sandbox.RunAsync("cmd.exe",
             $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & del /q ""{CairoFixture.UpdateChecksPath}"" & exit /b 0");
+        await Sandbox.RunAsync("cmd.exe", $@"/c rmdir /s /q ""{CairoFixture.ClipboardDataDir}"" & exit /b 0");
         await Sandbox.Files.WriteAllTextAsync(CairoFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
         if (prepare != null) await prepare();
         return await StartCairoAsync();
@@ -91,6 +92,10 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
     public Locator Status => Manager.GetByAutomationId("StatusText");
     public Locator Header => Manager.GetByAutomationId("Header");
     public Locator PreviewText => Manager.GetByAutomationId("PreviewText");
+
+    public Locator Clipboard => MenuBar.GetByAutomationId("ClipboardMenuItem");
+    public Locator ClipboardSearch => Clipboard.GetByAutomationId("ClipboardSearch");
+    public Locator ClipboardItems => Clipboard.GetByAutomationId("ClipboardList").GetByRole(ControlType.ListItem);
 
     public Locator Repo(string ownerSlashName) => RepoList.GetByRole(ControlType.ListItem, ownerSlashName);
     public Locator Theme(string name) => ThemeList.GetByRole(ControlType.ListItem, name);

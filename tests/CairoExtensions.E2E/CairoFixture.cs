@@ -14,12 +14,14 @@ public sealed class CairoFixture : SandboxFixture
 {
     public const string CairoGuestDir = @"C:\Cairo";
     public const string ExtensionGuestDir = @"C:\ThemeManager";
+    public const string ClipboardGuestDir = @"C:\ClipboardHistory";
 
     public const string DataDir = @"C:\Users\WDAGUtilityAccount\AppData\Local\Cairo Desktop";
     public const string SettingsPath = DataDir + @"\settings.json";
     public const string ThemesDir = DataDir + @"\Themes";
     public const string ManagerDataDir = DataDir + @"\ThemeManager";
     public const string ExtensionsDir = DataDir + @"\Extensions";
+    public const string ClipboardDataDir = DataDir + @"\ClipboardHistory";
     public const string UpdateChecksPath = DataDir + @"\GitHub\update-checks.json";
 
     /// <summary>Opt in with XLTL_E2E=1.</summary>
@@ -40,12 +42,16 @@ public sealed class CairoFixture : SandboxFixture
                     @"add ""HKCU\Software\Cairo Development Team\Cairo Desktop Environment\WinSparkle"" /v CheckForUpdates /t REG_SZ /d 0 /f");
                 await sandbox.RunAsync("cmd.exe",
                     $@"/c mkdir ""{ExtensionsDir}"" & copy /y ""{ExtensionGuestDir}\CairoDesktop.ThemeManager.dll"" ""{ExtensionsDir}\""");
+                await sandbox.RunAsync("cmd.exe",
+                    $@"/c copy /y ""{ClipboardGuestDir}\CairoDesktop.ClipboardHistory.dll"" ""{ExtensionsDir}\""");
             },
         };
         options.MappedFolders.Add(new MappedFolder(HostDir("CAIRO_DIR", "CairoDefaultDir", "CairoDesktop.exe",
             "Run tests/CairoExtensions.E2E/build-cairo.ps1, or set CAIRO_DIR to a folder with CairoDesktop.exe."), CairoGuestDir));
         options.MappedFolders.Add(new MappedFolder(HostDir("THEMEMANAGER_DIR", "ExtensionDefaultDir", "CairoDesktop.ThemeManager.dll",
             "Build the tests (which builds the extension), or set THEMEMANAGER_DIR."), ExtensionGuestDir));
+        options.MappedFolders.Add(new MappedFolder(HostDir("CLIPBOARDHISTORY_DIR", "ClipboardDefaultDir", "CairoDesktop.ClipboardHistory.dll",
+            "Build the tests (which builds the extension), or set CLIPBOARDHISTORY_DIR."), ClipboardGuestDir));
         return options;
     }
 

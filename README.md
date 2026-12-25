@@ -7,8 +7,9 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | Extension | What it does |
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
+| [Clipboard History](src/CairoDesktop.ClipboardHistory) | Search, pin and reuse the things you copied, from the menu bar |
 
-It checks GitHub for updates in the background (see [Update checks](#update-checks)).
+Theme Manager checks GitHub for updates in the background (see [Update checks](#update-checks)).
 
 The Extension Manager that used to live here is moving into Cairo itself. The last standalone build is in [v0.1.0](../../releases/tag/v0.1.0).
 
@@ -29,6 +30,24 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 - Skips files whose name another repo already installed, reserved names (`Cairo`, `Default`), and backs up a hand-installed theme it overwrites (`.xaml.bak`).
 
 **Security:** theme XAML can instantiate .NET types when Cairo loads it. The installer rejects obvious risks (`ObjectDataProvider`, `x:Code`, code namespaces other than `System`/Cairo/ManagedShell), but it is not a sandbox. Install only repos you trust.
+
+## Clipboard History
+
+Adds a clipboard icon to the menu bar. Click it to see what you copied (text, images and files), type to search, and click an entry to put it back on the clipboard.
+
+- Unlike Win+V, it has a search box and lists copied files. It works whether or not Windows' own clipboard history is on. It copies only; you paste with Ctrl+V.
+- **Keyboard**: the search box has focus when the dropdown opens. Up/Down pick an entry, Enter copies it, Esc closes.
+- **Formatting** is kept. Hold Shift while clicking (or press Shift+Enter) to copy as plain text.
+- **Pin** an entry to keep it at the top and across restarts. **Clear unpinned** forgets the rest.
+- **Pause recording** stops it until you resume, including after a restart.
+- Limits: 200 unpinned entries or 64 MB, whichever comes first. Text over 1 million characters and images over 20 MB are not recorded.
+- Icons from [Lucide](https://lucide.dev) (ISC).
+
+**Privacy:**
+
+- Unpinned entries live in memory only and are gone when Cairo closes. Nothing is sent anywhere.
+- Pinned entries are saved in `%LOCALAPPDATA%\Cairo Desktop\ClipboardHistory\pins.bin`, encrypted with Windows DPAPI for your account. Other programs running as you could still decrypt it, so don't pin passwords.
+- Copies that an app marks as private are never recorded. That covers the [formats Windows defines](https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats) for this (`ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` = 0) and the older `Clipboard Viewer Ignore`. **A password copied from an app that doesn't mark it is recorded like any other text**: remove it from the list, or pause first.
 
 ## Update checks
 

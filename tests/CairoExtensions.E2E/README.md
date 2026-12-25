@@ -1,7 +1,7 @@
 # Cairo extensions E2E tests
 
-UI tests for the Theme Manager extension with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
-starts Cairo with the extension installed, and drives it through UI Automation.
+UI tests for the extensions with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
+starts Cairo with the extensions installed, and drives it through UI Automation.
 
 | Test | Checks |
 |---|---|
@@ -12,6 +12,9 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Update_reports_up_to_date_for_a_pinned_tag` | Update compares commits |
 | `Background_check_flags_an_outdated_repo_in_the_menu_until_updated` | Startup check marks **Themes... (1 update)** and lists the repo in the manager; Update all clears the menu label |
 | `Rejects_text_that_is_not_a_GitHub_repo` | Bad input fails cleanly, nothing written |
+| `Lists_searches_and_copies_back` | Clipboard History lists text, files and images; search and Enter put an entry back on the clipboard |
+| `Skips_copies_marked_private` | A copy flagged with `ExcludeClipboardContentFromMonitorProcessing` never shows up |
+| `Pins_survive_a_restart_and_nothing_else_does` | Pinned entries come back after a Cairo restart, unpinned ones don't |
 
 ## Run
 
@@ -25,7 +28,7 @@ dotnet test
 ```
 
 Building the tests also builds the extension (`net6.0-windows`, matching the self-contained Cairo) and maps it into the sandbox.
-Override with `CAIRO_DIR` / `THEMEMANAGER_DIR`. Without `XLTL_E2E=1` every test is skipped.
+Override with `CAIRO_DIR` / `THEMEMANAGER_DIR` / `CLIPBOARDHISTORY_DIR`. Without `XLTL_E2E=1` every test is skipped.
 
 Against an xltl checkout (current main) instead of the [nuget.org package](https://www.nuget.org/packages/Xltl.Xunit): `dotnet test -p:XltlSource=C:\src\xltl`.
 Failure screenshots and traces land in `bin/<config>/net11.0-windows/artifacts/<sandbox id>/`.
