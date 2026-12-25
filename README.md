@@ -73,7 +73,7 @@ Shows network speed, CPU and memory use in the menu bar, updated every 2 seconds
 
 ## Widgets
 
-Puts widgets on the desktop, under your windows, in the current Cairo theme's colors. It comes with a clock, and shows the widgets of the other extensions you have installed: Weather and System Stats.
+Puts widgets on the desktop, under your windows, in the current Cairo theme's colors. It comes with a clock, and shows the widgets of the other extensions you have installed: Weather, Now Playing and System Stats.
 
 - **Widgets...** in the Cairo menu turns each one on or off.
 - Drag a widget to move it. It snaps to the screen edges and to other widgets. Right-click it for its size, its settings, to lock all widgets or to hide it.
