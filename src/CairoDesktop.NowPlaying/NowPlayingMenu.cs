@@ -235,6 +235,8 @@ namespace CairoDesktop.NowPlaying
         private static Button ControlButton(UIElement icon, string name, string automationId, Action click)
         {
             var button = new Button { Content = icon, Width = 44, Height = 36, Margin = new Thickness(4, 0, 4, 0), Template = ButtonTemplate };
+            // The icon inherits from the button (its logical parent), not from the template's border.
+            button.SetResourceReference(ForegroundProperty, "MenuItemForeground");
             SetName(button, name);
             AutomationProperties.SetAutomationId(button, automationId);
             button.Click += (s, e) => { e.Handled = true; click(); };
@@ -243,7 +245,7 @@ namespace CairoDesktop.NowPlaying
 
         private static readonly ControlTemplate ButtonTemplate = (ControlTemplate)XamlReader.Parse(@"
 <ControlTemplate TargetType='Button' xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
-  <Border x:Name='b' Background='Transparent' CornerRadius='6' TextElement.Foreground='{DynamicResource MenuItemForeground}'>
+  <Border x:Name='b' Background='Transparent' CornerRadius='6'>
     <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center' />
   </Border>
   <ControlTemplate.Triggers>
