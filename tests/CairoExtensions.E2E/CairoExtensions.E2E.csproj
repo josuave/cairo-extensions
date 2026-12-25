@@ -15,6 +15,7 @@
     <!-- The sandbox has no .NET runtime, so Cairo v0.4.434 (net471/net6 only) is published self-contained for net6; test the matching extension build. -->
     <ExtensionTfm>net6.0-windows</ExtensionTfm>
     <ExtensionProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ThemeManager\CairoDesktop.ThemeManager.csproj</ExtensionProject>
+    <WeatherProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.Weather\CairoDesktop.Weather.csproj</WeatherProject>
   </PropertyGroup>
 
   <!-- Default: the Xltl.Xunit package from nuget.org.
@@ -35,6 +36,8 @@
   <ItemGroup>
     <ProjectReference Include="$(ExtensionProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       SetTargetFramework="TargetFramework=$(ExtensionTfm)" />
+    <ProjectReference Include="$(WeatherProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      SetTargetFramework="TargetFramework=$(ExtensionTfm)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -47,6 +50,7 @@
   <ItemGroup>
     <!-- Where build-cairo.ps1 publishes Cairo (CAIRO_DIR overrides) and where the extension builds (THEMEMANAGER_DIR overrides). -->
     <AssemblyMetadata Include="CairoDefaultDir" Value="$(MSBuildProjectDirectory)\.cairo\publish" />
+    <AssemblyMetadata Include="WeatherDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.Weather\bin\$(Configuration)\$(ExtensionTfm)'))" />
     <AssemblyMetadata Include="ExtensionDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ThemeManager\bin\$(Configuration)\$(ExtensionTfm)'))" />
   </ItemGroup>
 

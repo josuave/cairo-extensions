@@ -24,12 +24,15 @@ jobs:
       - name: Build
         run: |
           dotnet build src/CairoDesktop.ThemeManager -c Release
+          dotnet build src/CairoDesktop.Weather -c Release
 
       - name: Build Now Playing
         run: dotnet build src/CairoDesktop.NowPlaying -c Release
 
       - name: Test
-        run: dotnet test tests/ThemeManager.Tests -c Release
+        run: |
+          dotnet test tests/ThemeManager.Tests -c Release
+          dotnet test tests/Weather.Tests -c Release
 
       - name: Test Now Playing
         run: dotnet test tests/NowPlaying.Tests -c Release
