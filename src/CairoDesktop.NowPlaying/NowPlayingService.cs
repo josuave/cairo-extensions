@@ -43,7 +43,8 @@ namespace CairoDesktop.NowPlaying
     {
         private const int ArtPixels = 600; // the dropdown's art at 200% scaling
         private const int TintPixels = 8;  // stretched back up, this is a soft wash of the cover's colors
-        private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(1), MaxRetry = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(1), MaxNotReadyRetry = TimeSpan.FromSeconds(30), MaxRetry = TimeSpan.FromMinutes(5);
+        private const int NotReady = unchecked((int)0x80070015); // ERROR_NOT_READY
 
         private readonly Dispatcher _dispatcher;
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
@@ -120,6 +121,17 @@ namespace CairoDesktop.NowPlaying
                 _retryDelay = FirstRetry;
                 Publish(track);
             }
+            catch (Exception ex) when (ex.HResult == NotReady)
+            {
+                // The player has announced itself but has no track details yet. Stay connected, so its next event is heard,
+                // keep showing what we had from it, and look again shortly.
+                Interlocked.Exchange(ref _queued, 0);
+                if (_disposed) return;
+                if (_retryDelay == FirstRetry) ShellLogger.Debug("NowPlaying: the player is not ready yet");
+                _detailsStale = true;
+                if (_details == null) Publish(null);
+                RetryLater(MaxNotReadyRetry);
+            }
             catch (Exception ex)
             {
                 // Not supported (before Windows 10 1809), the player quit mid-read, or the media service restarted. Start over later.
@@ -128,8 +140,7 @@ namespace CairoDesktop.NowPlaying
                 ShellLogger.Warning($"NowPlaying: {ex.GetType().Name}: {ex.Message}");
                 Disconnect();
                 Publish(null);
-                _retry.Change(_retryDelay, Timeout.InfiniteTimeSpan);
-                _retryDelay = TimeSpan.FromTicks(Math.Min(_retryDelay.Ticks * 2, MaxRetry.Ticks));
+                RetryLater(MaxRetry);
             }
             finally
             {
@@ -138,13 +149,22 @@ namespace CairoDesktop.NowPlaying
             }
         }
 
+        private void RetryLater(TimeSpan max)
+        {
+            if (_retryDelay > max) _retryDelay = max;
+            try { _retry.Change(_retryDelay, Timeout.InfiniteTimeSpan); }
+            catch (ObjectDisposedException) { return; }
+            _retryDelay = TimeSpan.FromTicks(Math.Min(_retryDelay.Ticks * 2, max.Ticks));
+        }
+
         private async Task<Track> ReadAsync()
         {
             if (_manager == null)
             {
-                _manager = await MediaInterop.RequestManagerAsync().ConfigureAwait(false);
-                _currentToken = _manager.AddCurrentSessionChanged(_onSessionsChanged);
-                _sessionsToken = _manager.AddSessionsChanged(_onSessionsChanged);
+                ISessionManager manager = await MediaInterop.RequestManagerAsync().ConfigureAwait(false);
+                _currentToken = manager.AddCurrentSessionChanged(_onSessionsChanged);
+                _sessionsToken = manager.AddSessionsChanged(_onSessionsChanged);
+                _manager = manager;
                 _sessionStale = true;
             }
             // Flags are cleared before reading, so a change during the read is not lost.
@@ -152,7 +172,8 @@ namespace CairoDesktop.NowPlaying
             {
                 _sessionStale = false;
                 LeaveSession();
-                JoinSession(ChooseSession());
+                try { JoinSession(ChooseSession()); }
+                catch { _sessionStale = true; throw; } // half joined: choose again next time
             }
             if (_session == null) return null;
 
