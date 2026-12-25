@@ -116,6 +116,8 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
 
     // System Stats
     public Locator SystemStats => MenuBar.GetByAutomationId("SystemStatsMenuItem");
+    public Locator SystemStatsWidget => app.Window(automationId: "SystemStatsWidget");
+    public Locator SystemStatsShowWidget => SystemStats.GetByAutomationId("SystemStatsShowWidget");
     public Locator SystemStatsShowNetwork => SystemStats.GetByAutomationId("SystemStatsShowNetwork");
 
     public async Task OpenManagerAsync()

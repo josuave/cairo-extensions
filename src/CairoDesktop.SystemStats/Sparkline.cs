@@ -26,7 +26,10 @@ namespace CairoDesktop.SystemStats
             set => SetValue(StrokeProperty, value);
         }
 
-        /// <param name="second">An optional second line, drawn dashed and unfilled.</param>
+        /// <summary>Color of the second line. Without one it uses <see cref="Stroke"/>, dashed to tell them apart.</summary>
+        public Brush SecondStroke { get; set; }
+
+        /// <param name="second">An optional second line, unfilled.</param>
         public void Show(double[] values, double max, double[] second = null)
         {
             _values = values;
@@ -52,8 +55,10 @@ namespace CairoDesktop.SystemStats
             dc.DrawGeometry(null, new Pen(Stroke, 1.4) { LineJoin = PenLineJoin.Round }, Line(_values, w, h, close: false));
             dc.Pop();
             if (_second == null || _second.Length < 2) return;
-            dc.PushOpacity(0.6);
-            dc.DrawGeometry(null, new Pen(Stroke, 1.2) { LineJoin = PenLineJoin.Round, DashStyle = new DashStyle(new double[] { 2, 2 }, 0) }, Line(_second, w, h, close: false));
+            dc.PushOpacity(SecondStroke == null ? 0.6 : 0.85);
+            var pen = new Pen(SecondStroke ?? Stroke, 1.2) { LineJoin = PenLineJoin.Round };
+            if (SecondStroke == null) pen.DashStyle = new DashStyle(new double[] { 2, 2 }, 0);
+            dc.DrawGeometry(null, pen, Line(_second, w, h, close: false));
             dc.Pop();
         }
 

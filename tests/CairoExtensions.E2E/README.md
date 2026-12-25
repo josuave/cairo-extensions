@@ -15,6 +15,7 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Menu_bar_shows_weather_and_asks_for_a_location_first` | Weather loads into the menu bar; no location yet |
 | `Choosing_a_city_shows_its_temperature_and_saves_it` | Search a city in Weather settings, pick it: the bar shows a temperature (live Open-Meteo), settings persist across restart, dropdown opens |
 | `Menu_bar_shows_network_cpu_and_memory` | System Stats loads into the menu bar and shows live numbers |
+| `Desktop_widget_shows_and_can_be_turned_off` | The System Stats widget is on the desktop; the dropdown turns it off |
 | `Hiding_network_leaves_cpu_and_memory_and_is_remembered` | The dropdown choice changes the bar and survives a restart |
 
 ## Run

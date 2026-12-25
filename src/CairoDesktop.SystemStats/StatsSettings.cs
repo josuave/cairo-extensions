@@ -7,12 +7,24 @@ namespace CairoDesktop.SystemStats
 {
     public enum Stat { Network, Cpu, Memory }
 
-    /// <summary>Which stats the menu bar shows. Saved to %LOCALAPPDATA%\Cairo Desktop\SystemStats\settings.json.</summary>
+    public enum WidgetSize { Small, Medium, Large }
+
+    /// <summary>What the menu bar and the desktop widget show. Saved to %LOCALAPPDATA%\Cairo Desktop\SystemStats\settings.json.</summary>
     public sealed class StatsSettings
     {
         public bool ShowNetwork { get; set; } = true;
         public bool ShowCpu { get; set; } = true;
         public bool ShowMemory { get; set; } = true;
+
+        public bool ShowWidget { get; set; } = true;
+        public WidgetSize WidgetSize { get; set; } = WidgetSize.Medium;
+        public bool WidgetLocked { get; set; }
+        /// <summary>Where the user dragged the widget, in WPF units. Null: the default corner.</summary>
+        public double? WidgetLeft { get; set; }
+        public double? WidgetTop { get; set; }
+
+        [JsonIgnore]
+        public double WidgetScale => WidgetSize == WidgetSize.Small ? 0.8 : WidgetSize == WidgetSize.Large ? 1.35 : 1;
 
         public static string DefaultPath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cairo Desktop", "SystemStats", "settings.json");

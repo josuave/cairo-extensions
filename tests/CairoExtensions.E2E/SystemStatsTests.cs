@@ -16,6 +16,17 @@ public class SystemStatsTests(CairoFixture fixture) : CairoTest(fixture)
     }
 
     [Fact]
+    public async Task Desktop_widget_shows_and_can_be_turned_off()
+    {
+        var cairo = await LaunchCairoAsync();
+        await Expect(cairo.SystemStatsWidget).ToBeVisibleAsync();
+
+        await cairo.SystemStats.ClickAsync();
+        await cairo.SystemStatsShowWidget.ClickAsync();
+        await Expect(cairo.SystemStatsWidget).Not.ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task Hiding_network_leaves_cpu_and_memory_and_is_remembered()
     {
         var cairo = await LaunchCairoAsync();
