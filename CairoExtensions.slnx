@@ -7,6 +7,7 @@
     <Project Path="external/cairoshell/Cairo Desktop/CairoDesktop.Interop/CairoDesktop.Interop.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/CairoDesktop.ClipboardHistory/CairoDesktop.ClipboardHistory.csproj" />
     <Project Path="src/CairoDesktop.NowPlaying/CairoDesktop.NowPlaying.csproj" />
     <Project Path="src/CairoDesktop.SystemStats/CairoDesktop.SystemStats.csproj" />
     <Project Path="src/CairoDesktop.ThemeManager/CairoDesktop.ThemeManager.csproj" />
@@ -14,6 +15,9 @@
     <Project Path="src/CairoDesktop.Widgets/CairoDesktop.Widgets.csproj" />
   </Folder>
   <Folder Name="/tests/" />
+  <Folder Name="/tests/ClipboardHistory.Tests/">
+    <Project Path="tests/ClipboardHistory.Tests/ClipboardHistory.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/NowPlaying.Tests/">
     <Project Path="tests/NowPlaying.Tests/NowPlaying.Tests.csproj" />
   </Folder>

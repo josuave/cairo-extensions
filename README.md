@@ -11,6 +11,7 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | [Now Playing](src/CairoDesktop.NowPlaying) | Current track in the menu bar, with album art, seek bar and playback controls in its dropdown |
 | [System Stats](src/CairoDesktop.SystemStats) | CPU, memory and network speed in the menu bar and as a desktop widget |
 | [Widgets](src/CairoDesktop.Widgets) | Desktop widgets: a clock, plus those of the other extensions |
+| [Clipboard History](src/CairoDesktop.ClipboardHistory) | Search, pin and reuse the things you copied, from the menu bar |
 
 Theme Manager checks GitHub for updates in the background (see [Update checks](#update-checks)).
 
@@ -83,6 +84,27 @@ Puts widgets on the desktop, under your windows, in the current Cairo theme's co
 - Settings: `%LOCALAPPDATA%\Cairo Desktop\Widgets\settings.json`.
 - Install: copy `CairoDesktop.Widgets.dll` to the Extensions folder and restart Cairo (see [Install](#install)).
 - Writing an extension? See [Desktop widgets](AGENTS.md#desktop-widgets) for how to publish one.
+
+## Clipboard History
+
+Adds a clipboard icon to the menu bar. Click it to see what you copied (text, images and files), type to search, and click an entry to put it back on the clipboard.
+
+- Unlike Win+V, it has a search box and lists copied files. It works whether or not Windows' own clipboard history is on. Clicking only copies; paste with Ctrl+V, or drag the entry where you want it.
+- Shows things as what they are: links by domain, colors (`#1E90FF`, `rgb(...)`) as a swatch, code in a code font, files with their Windows icon, images as a preview. It is worked out from the copied text alone; nothing is looked up online.
+- The icon shows a brief check mark when a copy is recorded. Animations follow Windows' **Animation effects** setting.
+- **Keyboard**: the search box has focus when the dropdown opens. Up/Down pick an entry, Enter copies it, Esc closes.
+- **Formatting** is kept. Hold Shift while clicking (or press Shift+Enter) to copy as plain text.
+- **Drag** an entry out of the list and drop it in a folder, document or text box. A dropped image becomes a PNG file. Dropping always copies, so original files stay where they are, and it leaves the clipboard and the list alone. Cairo's own desktop accepts dropped files only while you hold Ctrl, and no images. Esc cancels.
+- **Pin** an entry to keep it in its own section and across restarts. **Clear unpinned** forgets the rest.
+- **Pause recording** stops it until you resume, including after a restart.
+- Limits: 200 unpinned entries or 64 MB, whichever comes first. Text over 1 million characters and images over 20 MB are not recorded.
+- Icons from [Lucide](https://lucide.dev) (ISC).
+
+**Privacy:**
+
+- Unpinned entries live in memory only and are gone when Cairo closes. Nothing is sent anywhere.
+- Pinned entries are saved in `%LOCALAPPDATA%\Cairo Desktop\ClipboardHistory\pins.bin`, encrypted with Windows DPAPI for your account. Other programs running as you could still decrypt it, so don't pin passwords.
+- Copies that an app marks as private are never recorded. That covers the [formats Windows defines](https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats) for this (`ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` = 0) and the older `Clipboard Viewer Ignore`. **A password copied from an app that doesn't mark it is recorded like any other text**: remove it from the list, or pause first.
 
 ## Update checks
 

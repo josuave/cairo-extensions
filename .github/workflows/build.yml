@@ -27,6 +27,7 @@ jobs:
           dotnet build src/CairoDesktop.Weather -c Release
           dotnet build src/CairoDesktop.SystemStats -c Release
           dotnet build src/CairoDesktop.Widgets -c Release
+          dotnet build src/CairoDesktop.ClipboardHistory -c Release
 
       - name: Build Now Playing
         run: dotnet build src/CairoDesktop.NowPlaying -c Release
@@ -37,6 +38,7 @@ jobs:
           dotnet test tests/Weather.Tests -c Release
           dotnet test tests/SystemStats.Tests -c Release
           dotnet test tests/Widgets.Tests -c Release
+          dotnet test tests/ClipboardHistory.Tests -c Release
 
       - name: Test Now Playing
         run: dotnet test tests/NowPlaying.Tests -c Release

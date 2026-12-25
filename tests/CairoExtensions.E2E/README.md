@@ -1,7 +1,7 @@
 # Cairo extensions E2E tests
 
-UI tests for the Theme Manager extension with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
-starts Cairo with the extension installed, and drives it through UI Automation.
+UI tests for the extensions with [xltl](https://github.com/josuave/xltl): each run boots a Windows Sandbox,
+starts Cairo with the extensions installed, and drives it through UI Automation.
 
 | Test | Checks |
 |---|---|
@@ -20,6 +20,14 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Menu_bar_shows_network_cpu_and_memory` | System Stats loads into the menu bar and shows live numbers |
 | `Desktop_widget_shows` | System Stats publishes its widget and Widgets shows it |
 | `Hiding_network_leaves_cpu_and_memory_and_is_remembered` | The dropdown choice changes the bar and survives a restart |
+| `Lists_searches_and_copies_back` | Clipboard History lists text, files and images; search and Enter put an entry back on the clipboard |
+| `Skips_copies_marked_private` | A copy flagged with `ExcludeClipboardContentFromMonitorProcessing` never shows up |
+| `Pins_survive_a_restart_and_nothing_else_does` | Pinned entries come back after a Cairo restart, unpinned ones don't |
+| `Typing_goes_to_the_search_box_and_the_buttons_work` | The search box has focus on open; Remove, Pause/Resume and Clear unpinned |
+| `Shows_each_kind_of_content` | A link, color, code, email, files, image and pin in dark and light themes; saves screenshots when `THEMEMANAGER_SCREENSHOTS` is set |
+| `Drags_an_image_and_a_file_into_a_folder` | Real mouse drags into an Explorer folder: the image arrives as a PNG, the file as a copy; the list and clipboard are unchanged |
+| `Drags_text_and_Escape_cancels` | Text dropped in a text box; Esc cancels and the dropdown opens again; the row buttons don't start a drag; a click still copies |
+| `Cairos_desktop_cannot_move_the_original` | Cairo's desktop, which moves dropped files, can only copy ours (with Ctrl) |
 
 ## Run
 
@@ -34,7 +42,7 @@ dotnet test
 ```
 
 Building the tests also builds the extension (`net6.0-windows`, matching the self-contained Cairo) and maps it into the sandbox.
-Override with `CAIRO_DIR` / `THEMEMANAGER_DIR` / `SYSTEMSTATS_DIR` / `WIDGETS_DIR`. Without `XLTL_E2E=1` every test is skipped.
+Override with `CAIRO_DIR` / `THEMEMANAGER_DIR` / `SYSTEMSTATS_DIR` / `WIDGETS_DIR` / `CLIPBOARDHISTORY_DIR`. Without `XLTL_E2E=1` every test is skipped.
 
 Against an xltl checkout (current main) instead of the [nuget.org package](https://www.nuget.org/packages/Xltl.Xunit): `dotnet test -p:XltlSource=C:\src\xltl`.
 Failure screenshots and traces land in `bin/<config>/net11.0-windows/artifacts/<sandbox id>/`.

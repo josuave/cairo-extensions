@@ -17,6 +17,7 @@ public sealed class CairoFixture : SandboxFixture
     public const string WeatherGuestDir = @"C:\Weather";
     public const string SystemStatsGuestDir = @"C:\SystemStats";
     public const string WidgetsGuestDir = @"C:\Widgets";
+    public const string ClipboardGuestDir = @"C:\ClipboardHistory";
 
     public const string DataDir = @"C:\Users\WDAGUtilityAccount\AppData\Local\Cairo Desktop";
     public const string SettingsPath = DataDir + @"\settings.json";
@@ -26,6 +27,7 @@ public sealed class CairoFixture : SandboxFixture
     public const string WeatherDataDir = DataDir + @"\Weather";
     public const string SystemStatsDataDir = DataDir + @"\SystemStats";
     public const string WidgetsDataDir = DataDir + @"\Widgets";
+    public const string ClipboardDataDir = DataDir + @"\ClipboardHistory";
     public const string UpdateChecksPath = DataDir + @"\GitHub\update-checks.json";
 
     /// <summary>Opt in with XLTL_E2E=1.</summary>
@@ -50,6 +52,8 @@ public sealed class CairoFixture : SandboxFixture
                     $@"/c copy /y ""{SystemStatsGuestDir}\CairoDesktop.SystemStats.dll"" ""{ExtensionsDir}\""");
                 await sandbox.RunAsync("cmd.exe",
                     $@"/c copy /y ""{WidgetsGuestDir}\CairoDesktop.Widgets.dll"" ""{ExtensionsDir}\""");
+                await sandbox.RunAsync("cmd.exe",
+                    $@"/c copy /y ""{ClipboardGuestDir}\CairoDesktop.ClipboardHistory.dll"" ""{ExtensionsDir}\""");
             },
         };
         options.MappedFolders.Add(new MappedFolder(HostDir("CAIRO_DIR", "CairoDefaultDir", "CairoDesktop.exe",
@@ -62,6 +66,8 @@ public sealed class CairoFixture : SandboxFixture
             "Build the tests (which builds the extension), or set SYSTEMSTATS_DIR."), SystemStatsGuestDir));
         options.MappedFolders.Add(new MappedFolder(HostDir("WIDGETS_DIR", "WidgetsDefaultDir", "CairoDesktop.Widgets.dll",
             "Build the tests (which builds the extension), or set WIDGETS_DIR."), WidgetsGuestDir));
+        options.MappedFolders.Add(new MappedFolder(HostDir("CLIPBOARDHISTORY_DIR", "ClipboardDefaultDir", "CairoDesktop.ClipboardHistory.dll",
+            "Build the tests (which builds the extension), or set CLIPBOARDHISTORY_DIR."), ClipboardGuestDir));
         return options;
     }
 
