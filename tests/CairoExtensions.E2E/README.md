@@ -16,6 +16,9 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Choosing_a_city_shows_its_temperature_and_saves_it` | Search a city in Weather settings, pick it: the bar shows a temperature (live Open-Meteo), settings persist across restart, dropdown opens |
 | `Clock_widget_shows_on_the_desktop` | Widgets loads and shows its own clock |
 | `Turning_a_widget_off_hides_it_and_is_remembered` | **Widgets...** window turns one off; it stays off after a restart |
+| `Menu_bar_shows_network_cpu_and_memory` | System Stats loads into the menu bar and shows live numbers |
+| `Desktop_widget_shows` | System Stats publishes its widget and Widgets shows it |
+| `Hiding_network_leaves_cpu_and_memory_and_is_remembered` | The dropdown choice changes the bar and survives a restart |
 
 ## Run
 
@@ -30,7 +33,7 @@ dotnet test
 ```
 
 Building the tests also builds the extension (`net6.0-windows`, matching the self-contained Cairo) and maps it into the sandbox.
-Override with `CAIRO_DIR` / `THEMEMANAGER_DIR` / `WIDGETS_DIR`. Without `XLTL_E2E=1` every test is skipped.
+Override with `CAIRO_DIR` / `THEMEMANAGER_DIR` / `SYSTEMSTATS_DIR` / `WIDGETS_DIR`. Without `XLTL_E2E=1` every test is skipped.
 
 Against an xltl checkout (current main) instead of the [nuget.org package](https://www.nuget.org/packages/Xltl.Xunit): `dotnet test -p:XltlSource=C:\src\xltl`.
 Failure screenshots and traces land in `bin/<config>/net11.0-windows/artifacts/<sandbox id>/`.
