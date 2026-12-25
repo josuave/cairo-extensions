@@ -43,6 +43,7 @@ Puts the current conditions in the menu bar (line icon + temperature). Click it 
 - Units: Automatic (from your Windows region), °F/mph, or °C/km/h.
 - Menu bar: temperature, conditions + temperature, feels like, or high/low. Or **Cycle** through the stats you pick (temperature, feels like, high/low, humidity, wind, rain chance, UV, air quality) every 3–20 seconds, with a choice of transition (Drift, Fade, Slide, Roll, Flip, Blur, Random or None; picking one plays it once on the bar; optionally the icon animates too). It holds still while you hover or the dropdown is open. The icon sits right of the text by default, so it stays pinned next to the tray while the text changes width; it can also go on the left or be hidden.
 - Refreshes every 5, 10, 15 (default), 30 or 60 minutes. If the network drops it keeps the last forecast (dimmed) and retries sooner.
+- With [Widgets](#widgets) installed there is a desktop widget too: conditions now and the next hours.
 - Settings: `%LOCALAPPDATA%\Cairo Desktop\Weather\settings.json`. One shared fetch feeds every menu bar on multi-monitor setups.
 - Install: copy `CairoDesktop.Weather.dll` to the Extensions folder and restart Cairo (see [Install](#install)).
 - Icons from [Lucide](https://lucide.dev) (ISC). Weather data by Open-Meteo.com (CC BY 4.0).
@@ -55,6 +56,7 @@ Shows the current track in the menu bar, with a small album cover and a thin pro
 - Follows the player Windows considers current, the same one your keyboard's media keys control. When several are open, pick one from the dropdown; it goes back to Automatic when that player closes.
 - **Menu bar options** in the dropdown: title and artist, title only, artist only, or **Cycle** through title, artist and album (holds still while you hover); album art, a music note or no icon; progress line; hide when paused.
 - Dimmed while paused, hidden when nothing is playing.
+- With [Widgets](#widgets) installed there is a desktop widget too: cover, title, artist and playback buttons.
 - What works depends on the player. Seek bar, shuffle and repeat only appear when it offers them, and buttons it doesn't support are greyed out.
 - Needs Windows 10 version 1809 or later. On older versions it stays hidden.
 - Makes no network requests. Settings: `%LOCALAPPDATA%\Cairo Desktop\NowPlaying\settings.json`.

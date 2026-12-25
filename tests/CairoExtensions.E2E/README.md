@@ -14,6 +14,7 @@ starts Cairo with the extension installed, and drives it through UI Automation.
 | `Rejects_text_that_is_not_a_GitHub_repo` | Bad input fails cleanly, nothing written |
 | `Menu_bar_shows_weather_and_asks_for_a_location_first` | Weather loads into the menu bar; no location yet |
 | `Choosing_a_city_shows_its_temperature_and_saves_it` | Search a city in Weather settings, pick it: the bar shows a temperature (live Open-Meteo), settings persist across restart, dropdown opens |
+| `Weather_widget_shows_on_the_desktop` | Weather publishes its widget and Widgets shows it |
 | `Clock_widget_shows_on_the_desktop` | Widgets loads and shows its own clock |
 | `Turning_a_widget_off_hides_it_and_is_remembered` | **Widgets...** window turns one off; it stays off after a restart |
 
