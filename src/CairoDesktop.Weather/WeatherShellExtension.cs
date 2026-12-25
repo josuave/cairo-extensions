@@ -1,18 +1,16 @@
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Infrastructure.ObjectModel;
-using CairoDesktop.WidgetContract;
 using System.Windows.Controls;
 
 namespace CairoDesktop.Weather
 {
-    /// <summary>Adds the weather item to every menu bar and publishes a desktop widget. One <see cref="WeatherService"/> feeds all of them.</summary>
+    /// <summary>Adds the weather item to every menu bar. One <see cref="WeatherService"/> feeds all of them.</summary>
     public sealed class WeatherShellExtension : IShellExtension
     {
         private readonly ICairoApplication _app;
         private WeatherService _service;
         private WeatherMenuBarExtension _menuBarExtension;
         private WeatherSettingsWindow _settingsWindow;
-        private Widget _widget;
 
         public WeatherShellExtension(ICairoApplication app) => _app = app;
 
@@ -21,8 +19,6 @@ namespace CairoDesktop.Weather
             _service = new WeatherService(WeatherSettings.Load(WeatherSettings.DefaultPath));
             _menuBarExtension = new WeatherMenuBarExtension(_service, ShowSettings);
             _app.MenuBarExtensions.Add(_menuBarExtension);
-            _widget = new Widget { Id = "Weather", Name = "Weather", Create = () => new WeatherWidget(_service), OpenSettings = ShowSettings, ShowByDefault = true };
-            _widget.Publish();
             _service.Start();
         }
 
@@ -30,8 +26,6 @@ namespace CairoDesktop.Weather
         {
             if (_menuBarExtension != null) _app.MenuBarExtensions.Remove(_menuBarExtension);
             _menuBarExtension = null;
-            _widget?.Unpublish();
-            _widget = null;
             _settingsWindow?.Close();
             _service?.Dispose();
             _service = null;

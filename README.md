@@ -9,7 +9,6 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
 | [Weather](src/CairoDesktop.Weather) | Current conditions in the menu bar, with an hourly and 7-day forecast dropdown |
 | [Now Playing](src/CairoDesktop.NowPlaying) | Current track in the menu bar, with album art, seek bar and playback controls in its dropdown |
-| [System Stats](src/CairoDesktop.SystemStats) | CPU, memory and network speed in the menu bar and as a desktop widget |
 | [Widgets](src/CairoDesktop.Widgets) | Desktop widgets: a clock, plus those of the other extensions |
 
 Theme Manager checks GitHub for updates in the background (see [Update checks](#update-checks)).
@@ -60,20 +59,9 @@ Shows the current track in the menu bar, with a small album cover and a thin pro
 - Needs Windows 10 version 1809 or later. On older versions it stays hidden.
 - Makes no network requests. Settings: `%LOCALAPPDATA%\Cairo Desktop\NowPlaying\settings.json`.
 
-## System Stats
-
-Shows network speed, CPU and memory use in the menu bar, updated every 2 seconds. Click it for graphs of the last two minutes, memory in GB and a shortcut to Task Manager. With [Widgets](#widgets) installed there is a desktop widget too: CPU and memory rings over a network graph.
-
-- Choose what the menu bar shows with **CPU**, **Memory** and **Network in menu bar** in the dropdown. At least one stays on. Saved to `%LOCALAPPDATA%\Cairo Desktop\SystemStats\settings.json`.
-- In the dropdown's network graph the solid line is download and the dashed line is upload. Speeds are in bytes (MB/s), so 8 times smaller than the bits Task Manager shows (Mbps).
-- Network counts physical adapters only, so VPN and virtual switch traffic isn't counted twice.
-- CPU is the share of time the processors were busy. Task Manager also weighs in clock speed, so its number can differ.
-- Reads local Windows counters only: nothing is sent anywhere and it needs no admin rights.
-- Install: copy `CairoDesktop.SystemStats.dll` to the Extensions folder and restart Cairo (see [Install](#install)).
-
 ## Widgets
 
-Puts widgets on the desktop, under your windows, in the current Cairo theme's colors. It comes with a clock, and shows the widgets of the other extensions you have installed: Weather, Now Playing and System Stats.
+Puts widgets on the desktop, under your windows, in the current Cairo theme's colors. It comes with a clock, and shows the widgets of the other extensions you have installed.
 
 - **Widgets...** in the Cairo menu turns each one on or off.
 - Drag a widget to move it. It snaps to the screen edges and to other widgets. Right-click it for its size, its settings, to lock all widgets or to hide it.
