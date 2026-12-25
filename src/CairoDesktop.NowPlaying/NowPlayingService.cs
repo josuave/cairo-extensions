@@ -1,6 +1,8 @@
 using ManagedShell.Common.Logging;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
@@ -9,51 +11,96 @@ using System.Windows.Threading;
 
 namespace CairoDesktop.NowPlaying
 {
-    /// <summary>What is playing right now. Immutable, so it can cross threads.</summary>
+    /// <summary>The slow part of a track: read again only when the player says it changed.</summary>
+    internal sealed class TrackDetails
+    {
+        public string Title, Artist, Album;
+        public ImageSource Art, Tint;
+    }
+
+    /// <summary>What is playing right now. Never changed once published, so it can cross threads.</summary>
     internal sealed class Track
     {
-        public string Title, Artist, Album, App;
-        public ImageSource Art;
-        public bool IsPlaying, CanPlayPause, CanNext, CanPrevious;
+        public TrackDetails Details;
+        public string App;
+        public PlaybackTimeline Timeline; // null when the player has none
+        public bool IsPlaying, CanPlayPause, CanNext, CanPrevious, CanSeek, CanShuffle, CanRepeat;
+        public bool Shuffle;
+        public RepeatMode Repeat;
+    }
+
+    internal sealed class Player
+    {
+        public string Id, Name;
     }
 
     /// <summary>
-    /// Follows the media session Windows considers current (the one the media keys control). One instance feeds every menu bar.
-    /// Media calls go to another process and can block, so they all run on the thread pool; <see cref="Changed"/> is raised on the UI thread.
+    /// Follows the media session Windows considers current (the one the media keys control), or a player picked by the user.
+    /// One instance feeds every menu bar. Media calls go to another process and can block, so they all run on the thread pool;
+    /// <see cref="Changed"/> is raised on the UI thread.
     /// </summary>
     internal sealed class NowPlayingService : IDisposable
     {
-        private const int ArtPixels = 288; // the dropdown's art at 300% scaling
-        private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(5), MaxRetry = TimeSpan.FromMinutes(5);
+        private const int ArtPixels = 600; // the dropdown's art at 200% scaling
+        private const int TintPixels = 8;  // stretched back up, this is a soft wash of the cover's colors
+        private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(1), MaxRetry = TimeSpan.FromMinutes(5);
 
         private readonly Dispatcher _dispatcher;
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
         private readonly Timer _retry;
-        private readonly MediaEventHandler _onSessionChanged, _onTrackChanged;
+        private readonly MediaEventHandler _onSessionsChanged, _onDetailsChanged, _onStateChanged;
         private int _queued;
         private volatile bool _disposed;
-        private volatile bool _sessionStale = true;
+        private volatile bool _sessionStale = true, _detailsStale = true;
+        private volatile string _pickedId;
         private TimeSpan _retryDelay = FirstRetry;
 
         // Touched only while holding _gate.
         private ISessionManager _manager;
-        private EventToken _managerToken;
+        private EventToken _currentToken, _sessionsToken;
         private ISession _session;
-        private EventToken _playbackToken, _propertiesToken;
+        private EventToken _playbackToken, _propertiesToken, _timelineToken;
+        private TrackDetails _details;
+        private string _app;
+        private List<Player> _players = new List<Player>();
 
         /// <summary>Null when nothing is playing or paused.</summary>
         public Track Current { get; private set; }
+        /// <summary>Every app offering media controls.</summary>
+        public IReadOnlyList<Player> Players { get; private set; } = new List<Player>();
+        /// <summary>The player the user picked; null follows Windows.</summary>
+        public string PickedPlayer => _pickedId;
+        public NowPlayingSettings Settings { get; }
         public event EventHandler Changed;
 
-        public NowPlayingService(Dispatcher dispatcher)
+        public NowPlayingService(Dispatcher dispatcher, NowPlayingSettings settings)
         {
             _dispatcher = dispatcher;
-            _onSessionChanged = new MediaEventHandler(() => { _sessionStale = true; Refresh(); });
-            _onTrackChanged = new MediaEventHandler(Refresh);
+            Settings = settings;
+            _onSessionsChanged = new MediaEventHandler(() => { _sessionStale = true; Refresh(); });
+            _onDetailsChanged = new MediaEventHandler(() => { _detailsStale = true; Refresh(); });
+            _onStateChanged = new MediaEventHandler(Refresh);
             _retry = new Timer(_ => Refresh());
         }
 
-        /// <summary>Reads the current track soon. Calls made while one is already waiting are merged.</summary>
+        /// <summary>Applies a settings change to every menu bar and saves it. UI thread only.</summary>
+        public void ChangeSettings(Action<NowPlayingSettings> change)
+        {
+            change(Settings);
+            try { Settings.Save(); }
+            catch (Exception ex) { ShellLogger.Warning($"NowPlaying: could not save settings: {ex.Message}"); }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Follows one player until it closes; null goes back to following Windows.</summary>
+        public void Pick(string playerId)
+        {
+            _pickedId = playerId;
+            _sessionStale = true;
+            Refresh();
+        }
+
+        /// <summary>Reads the current state soon. Calls made while one is already waiting are merged.</summary>
         public void Refresh()
         {
             if (_disposed || Interlocked.Exchange(ref _queued, 1) == 1) return;
@@ -96,90 +143,148 @@ namespace CairoDesktop.NowPlaying
             if (_manager == null)
             {
                 _manager = await MediaInterop.RequestManagerAsync().ConfigureAwait(false);
-                _managerToken = _manager.AddCurrentSessionChanged(_onSessionChanged);
+                _currentToken = _manager.AddCurrentSessionChanged(_onSessionsChanged);
+                _sessionsToken = _manager.AddSessionsChanged(_onSessionsChanged);
                 _sessionStale = true;
             }
+            // Flags are cleared before reading, so a change during the read is not lost.
             if (_sessionStale)
             {
-                _sessionStale = false; // before reading, so a change during the read is not lost
+                _sessionStale = false;
                 LeaveSession();
-                ISession session = _manager.GetCurrentSession();
-                if (session != null)
-                {
-                    _playbackToken = session.AddPlaybackInfoChanged(_onTrackChanged);
-                    _propertiesToken = session.AddMediaPropertiesChanged(_onTrackChanged);
-                    _session = session;
-                }
+                JoinSession(ChooseSession());
             }
             if (_session == null) return null;
 
             IPlaybackInfo info = _session.GetPlaybackInfo();
             PlaybackStatus status = info.GetPlaybackStatus();
             if (status == PlaybackStatus.Closed || status == PlaybackStatus.Stopped) return null;
+            if (_detailsStale || _details == null)
+            {
+                _detailsStale = false;
+                _details = await ReadDetailsAsync(_session).ConfigureAwait(false);
+                if (_details == null) return null;
+            }
+
             IPlaybackControls controls = info.GetControls();
             bool playing = status == PlaybackStatus.Playing;
-
-            IMediaProperties properties = await MediaInterop.GetPropertiesAsync(_session).ConfigureAwait(false);
-            if (properties == null) return null;
+            ITimelineProperties timeline = _session.GetTimelineProperties();
             return new Track
             {
-                Title = TrackText.Clean(MediaInterop.TakeString(properties.GetTitle())),
-                Artist = TrackText.Clean(MediaInterop.TakeString(properties.GetArtist())),
-                Album = TrackText.Clean(MediaInterop.TakeString(properties.GetAlbumTitle())),
-                App = TrackText.AppName(MediaInterop.TakeString(_session.GetSourceAppUserModelId())),
-                Art = await ReadArtAsync(properties).ConfigureAwait(false),
+                Details = _details,
+                App = _app,
+                Timeline = timeline == null ? null : PlaybackTimeline.Create(timeline.GetStartTime(), timeline.GetEndTime(),
+                    timeline.GetPosition(), timeline.GetLastUpdatedTime(), playing ? info.GetPlaybackRate()?.GetValue() ?? 1 : 0),
                 IsPlaying = playing,
                 CanPlayPause = controls.IsPlayPauseToggleEnabled() != 0 || (playing ? controls.IsPauseEnabled() : controls.IsPlayEnabled()) != 0,
                 CanNext = controls.IsNextEnabled() != 0,
                 CanPrevious = controls.IsPreviousEnabled() != 0,
+                CanSeek = controls.IsPlaybackPositionEnabled() != 0,
+                CanShuffle = controls.IsShuffleEnabled() != 0,
+                CanRepeat = controls.IsRepeatEnabled() != 0,
+                Shuffle = (info.IsShuffleActive()?.GetValue() ?? 0) != 0,
+                Repeat = info.GetAutoRepeatMode()?.GetValue() ?? RepeatMode.None,
             };
         }
 
-        private static async Task<ImageSource> ReadArtAsync(IMediaProperties properties)
+        /// <summary>Lists the players and returns the picked one, or the one Windows suggests.</summary>
+        private ISession ChooseSession()
         {
+            var players = new List<Player>();
+            ISession picked = null;
+            string pickedId = _pickedId;
+            ISessionList sessions = _manager.GetSessions();
+            uint count = sessions.GetSize();
+            for (uint i = 0; i < count; i++)
+            {
+                ISession session = sessions.GetAt(i);
+                string id = MediaInterop.TakeString(session.GetSourceAppUserModelId());
+                if (players.Any(p => p.Id == id)) continue; // several tabs or windows of one app
+                players.Add(new Player { Id = id, Name = TrackText.AppName(id) });
+                if (id == pickedId) picked = session;
+            }
+            _players = players;
+            if (picked != null) return picked;
+            if (pickedId != null && _pickedId == pickedId) _pickedId = null; // it closed
+            return _manager.GetCurrentSession();
+        }
+
+        private void JoinSession(ISession session)
+        {
+            if (session == null) return;
+            _session = session;
+            _detailsStale = true;
+            _app = TrackText.AppName(MediaInterop.TakeString(session.GetSourceAppUserModelId()));
+            _playbackToken = session.AddPlaybackInfoChanged(_onStateChanged);
+            _propertiesToken = session.AddMediaPropertiesChanged(_onDetailsChanged);
+            _timelineToken = session.AddTimelinePropertiesChanged(_onStateChanged);
+        }
+
+        private static async Task<TrackDetails> ReadDetailsAsync(ISession session)
+        {
+            IMediaProperties properties = await MediaInterop.GetPropertiesAsync(session).ConfigureAwait(false);
+            if (properties == null) return null;
+            var details = new TrackDetails
+            {
+                Title = TrackText.Clean(MediaInterop.TakeString(properties.GetTitle())),
+                Artist = TrackText.Clean(MediaInterop.TakeString(properties.GetArtist())),
+                Album = TrackText.Clean(MediaInterop.TakeString(properties.GetAlbumTitle())),
+            };
             try
             {
                 byte[] bytes = await MediaInterop.ReadThumbnailAsync(properties).ConfigureAwait(false);
-                if (bytes == null) return null;
-                var image = new BitmapImage();
-                image.BeginInit();
-                image.CacheOption = BitmapCacheOption.OnLoad;
-                image.DecodePixelWidth = ArtPixels;
-                image.StreamSource = new MemoryStream(bytes);
-                image.EndInit();
-                image.Freeze();
-                return image;
+                if (bytes != null)
+                {
+                    details.Art = Decode(bytes, ArtPixels);
+                    details.Tint = Decode(bytes, TintPixels);
+                }
             }
             catch (Exception ex)
             {
                 // The track is still worth showing without its picture.
                 ShellLogger.Debug($"NowPlaying: no album art: {ex.Message}");
-                return null;
             }
+            return details;
+        }
+
+        private static ImageSource Decode(byte[] bytes, int width)
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = width;
+            image.StreamSource = new MemoryStream(bytes);
+            image.EndInit();
+            image.Freeze();
+            return image;
         }
 
         // ---------- commands ----------
 
-        public void PlayPause() => Send(async session =>
+        public void PlayPause() => Send(session =>
         {
             IPlaybackInfo info = session.GetPlaybackInfo();
-            IPlaybackControls controls = info.GetControls();
-            object op = controls.IsPlayPauseToggleEnabled() != 0 ? session.TryTogglePlayPauseAsync()
+            return info.GetControls().IsPlayPauseToggleEnabled() != 0 ? session.TryTogglePlayPauseAsync()
                 : info.GetPlaybackStatus() == PlaybackStatus.Playing ? session.TryPauseAsync()
                 : session.TryPlayAsync();
-            await MediaInterop.RunAsync(op).ConfigureAwait(false);
         });
 
-        public void Next() => Send(session => MediaInterop.RunAsync(session.TrySkipNextAsync()));
+        public void Next() => Send(session => session.TrySkipNextAsync());
 
-        public void Previous() => Send(session => MediaInterop.RunAsync(session.TrySkipPreviousAsync()));
+        public void Previous() => Send(session => session.TrySkipPreviousAsync());
 
-        private void Send(Func<ISession, Task> command) => Task.Run(async () =>
+        public void Seek(TimeSpan position) => Send(session => session.TryChangePlaybackPositionAsync(position.Ticks));
+
+        public void SetShuffle(bool on) => Send(session => session.TryChangeShuffleActiveAsync(on ? (byte)1 : (byte)0));
+
+        public void SetRepeat(RepeatMode mode) => Send(session => session.TryChangeAutoRepeatModeAsync(mode));
+
+        private void Send(Func<ISession, object> command) => Task.Run(async () =>
         {
             await _gate.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (!_disposed && _session != null) await command(_session).ConfigureAwait(false);
+                if (!_disposed && _session != null) await MediaInterop.RunAsync(command(_session)).ConfigureAwait(false);
             }
             catch (Exception ex) { ShellLogger.Warning($"NowPlaying: command failed: {ex.Message}"); }
             finally { _gate.Release(); }
@@ -188,30 +293,39 @@ namespace CairoDesktop.NowPlaying
 
         // ---------- lifetime ----------
 
-        private void Publish(Track track) => _dispatcher.BeginInvoke(new Action(() =>
+        private void Publish(Track track)
         {
-            if (_disposed) return;
-            Current = track;
-            Changed?.Invoke(this, EventArgs.Empty);
-        }));
+            List<Player> players = _players;
+            _dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_disposed) return;
+                Current = track;
+                Players = players;
+                Changed?.Invoke(this, EventArgs.Empty);
+            }));
+        }
 
         private void LeaveSession()
         {
             ISession session = _session;
             _session = null;
+            _details = null;
             if (session == null) return;
             // The player may be gone already.
             try { session.RemovePlaybackInfoChanged(_playbackToken); } catch { }
             try { session.RemoveMediaPropertiesChanged(_propertiesToken); } catch { }
+            try { session.RemoveTimelinePropertiesChanged(_timelineToken); } catch { }
         }
 
         private void Disconnect()
         {
             LeaveSession();
+            _players = new List<Player>();
             ISessionManager manager = _manager;
             _manager = null;
             if (manager == null) return;
-            try { manager.RemoveCurrentSessionChanged(_managerToken); } catch { }
+            try { manager.RemoveCurrentSessionChanged(_currentToken); } catch { }
+            try { manager.RemoveSessionsChanged(_sessionsToken); } catch { }
         }
 
         public void Dispose()

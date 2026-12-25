@@ -15,7 +15,7 @@ namespace CairoDesktop.NowPlaying
 
         public void Start()
         {
-            _service = new NowPlayingService(System.Windows.Application.Current.Dispatcher);
+            _service = new NowPlayingService(System.Windows.Application.Current.Dispatcher, NowPlayingSettings.Load(NowPlayingSettings.DefaultPath));
             _menuBarExtension = new NowPlayingMenuBarExtension(_service);
             _app.MenuBarExtensions.Add(_menuBarExtension);
             _service.Refresh();

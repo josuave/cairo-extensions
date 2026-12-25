@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace CairoDesktop.NowPlaying
 {
@@ -14,6 +15,34 @@ namespace CairoDesktop.NowPlaying
             artist = Clean(artist);
             if (title.Length == 0) return artist.Length > 0 ? artist : Clean(app);
             return artist.Length == 0 ? title : title + " · " + artist;
+        }
+
+        /// <summary>The texts the menu bar shows for a style, in order: more than one means it cycles.</summary>
+        public static List<string> BarTexts(BarStyle style, string title, string artist, string album, string app)
+        {
+            string both = Bar(title, artist, app);
+            title = Clean(title);
+            artist = Clean(artist);
+            album = Clean(album);
+            var texts = new List<string>();
+            switch (style)
+            {
+                case BarStyle.Title: texts.Add(title); break;
+                case BarStyle.Artist: texts.Add(artist); break;
+                case BarStyle.Cycle: texts.AddRange(new[] { title, artist, album }); break;
+            }
+            texts = texts.Where(t => t.Length > 0).Distinct().ToList();
+            if (texts.Count == 0) texts.Add(both);
+            return texts;
+        }
+
+        /// <summary>3:07, or 1:02:45 from an hour up.</summary>
+        public static string Time(TimeSpan t)
+        {
+            if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+            return t.TotalHours >= 1
+                ? string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}:{2:00}", (int)t.TotalHours, t.Minutes, t.Seconds)
+                : string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}", t.Minutes, t.Seconds);
         }
 
         /// <summary>One line: players may send line breaks or runs of spaces.</summary>
