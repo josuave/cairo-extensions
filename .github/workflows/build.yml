@@ -24,11 +24,13 @@ jobs:
       - name: Build
         run: |
           dotnet build src/CairoDesktop.ThemeManager -c Release
+          dotnet build src/CairoDesktop.Weather -c Release
           dotnet build src/CairoDesktop.SystemStats -c Release
 
       - name: Test
         run: |
           dotnet test tests/ThemeManager.Tests -c Release
+          dotnet test tests/Weather.Tests -c Release
           dotnet test tests/SystemStats.Tests -c Release
 
       - name: Upload net6.0-windows (default x64 Cairo)

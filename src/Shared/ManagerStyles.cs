@@ -124,6 +124,86 @@ namespace CairoDesktop.ManagerCommon
     </Setter>
   </Style>
 
+  <!-- Dropdown: looks like TmButton when closed; the list opens in a popup drawn like a Cairo menu. -->
+  <Style x:Key='TmComboBoxItem' TargetType='ComboBoxItem'>
+    <Setter Property='Foreground' Value='{DynamicResource MenuItemForeground}' />
+    <Setter Property='Cursor' Value='Hand' />
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='ComboBoxItem'>
+          <Border x:Name='b' Background='Transparent' CornerRadius='4' Padding='10,5' Margin='2,1' SnapsToDevicePixels='True'>
+            <ContentPresenter />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property='IsHighlighted' Value='True'>
+              <Setter TargetName='b' Property='Background' Value='{DynamicResource MenuItemHoverGradient}' />
+            </Trigger>
+            <Trigger Property='IsSelected' Value='True'>
+              <Setter Property='FontWeight' Value='SemiBold' />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key='TmComboBox' TargetType='ComboBox'>
+    <Setter Property='Foreground' Value='{DynamicResource MenuItemForeground}' />
+    <Setter Property='BorderBrush' Value='{DynamicResource MenuBorderBrush}' />
+    <Setter Property='Background' Value='Transparent' />
+    <Setter Property='Padding' Value='10,5,30,5' />
+    <Setter Property='MinWidth' Value='110' />
+    <Setter Property='Cursor' Value='Hand' />
+    <Setter Property='ItemContainerStyle' Value='{StaticResource TmComboBoxItem}' />
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='ComboBox'>
+          <Grid>
+            <ToggleButton x:Name='toggle' Focusable='False' ClickMode='Press'
+                          IsChecked='{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'>
+              <ToggleButton.Template>
+                <ControlTemplate TargetType='ToggleButton'>
+                  <Border x:Name='b' Background='Transparent' BorderBrush='{DynamicResource MenuBorderBrush}'
+                          BorderThickness='1' CornerRadius='6' SnapsToDevicePixels='True'>
+                    <Path x:Name='chevron' Data='M 0 0 L 4 4 L 8 0' Stroke='{DynamicResource MenuItemForeground}' StrokeThickness='1.5'
+                          HorizontalAlignment='Right' VerticalAlignment='Center' Margin='0,1,10,0' Opacity='0.7' />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property='IsMouseOver' Value='True'>
+                      <Setter TargetName='b' Property='Background' Value='{DynamicResource MenuItemHoverGradient}' />
+                    </Trigger>
+                    <Trigger Property='IsChecked' Value='True'>
+                      <Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource MenuTopBorderBrush}' />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </ToggleButton.Template>
+            </ToggleButton>
+            <ContentPresenter IsHitTestVisible='False' Margin='{TemplateBinding Padding}' VerticalAlignment='Center'
+                              HorizontalAlignment='Left' Content='{TemplateBinding SelectionBoxItem}'
+                              ContentTemplate='{TemplateBinding SelectionBoxItemTemplate}' />
+            <Popup x:Name='PART_Popup' Placement='Bottom' AllowsTransparency='True' Focusable='False' PopupAnimation='Fade'
+                   IsOpen='{TemplateBinding IsDropDownOpen}'>
+              <Border Background='{DynamicResource MenuBackgroundGradient}' BorderBrush='{DynamicResource MenuBorderBrush}'
+                      BorderThickness='1' CornerRadius='6' Padding='2,4' Margin='0,3,0,0' SnapsToDevicePixels='True'
+                      MinWidth='{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}'
+                      MaxHeight='{TemplateBinding MaxDropDownHeight}'>
+                <ScrollViewer VerticalScrollBarVisibility='Auto'>
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation='Contained' />
+                </ScrollViewer>
+              </Border>
+            </Popup>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property='IsEnabled' Value='False'>
+              <Setter Property='Opacity' Value='0.45' />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key='TmSectionLabel' TargetType='TextBlock'>
     <Setter Property='Foreground' Value='{DynamicResource MenuItemForeground}' />
     <Setter Property='Opacity' Value='0.6' />

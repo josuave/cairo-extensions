@@ -7,6 +7,7 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 | Extension | What it does |
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
+| [Weather](src/CairoDesktop.Weather) | Current conditions in the menu bar, with an hourly and 7-day forecast dropdown |
 | [System Stats](src/CairoDesktop.SystemStats) | CPU, memory and network speed in the menu bar, with graphs in a dropdown |
 
 Theme Manager checks GitHub for updates in the background (see [Update checks](#update-checks)).
@@ -30,6 +31,20 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 - Skips files whose name another repo already installed, reserved names (`Cairo`, `Default`), and backs up a hand-installed theme it overwrites (`.xaml.bak`).
 
 **Security:** theme XAML can instantiate .NET types when Cairo loads it. The installer rejects obvious risks (`ObjectDataProvider`, `x:Code`, code namespaces other than `System`/Cairo/ManagedShell), but it is not a sandbox. Install only repos you trust.
+
+## Weather
+
+Puts the current conditions in the menu bar (line icon + temperature). Click it for a forecast card: conditions, feels like, high/low, humidity, wind, rain chance, the next 12 hours, 7 days with temperature range bars, and sunrise/sunset. Everything is drawn with the current Cairo theme's brushes.
+
+- Based on Cairo's [Weather sample](https://github.com/cairoshell/CairoExtensionSamples/tree/master/WeatherNet6), rebuilt on [Open-Meteo](https://open-meteo.com): **no API key or account**, and no Windows location permission. Pick your place in **Weather settings...** (search by city name).
+- Extra details in the card: UV index, US air quality index (AQI), pressure and visibility.
+- **Saved places**: every place you pick is remembered (up to 8). Switch between them from the dropdown or the settings window.
+- Units: Automatic (from your Windows region), °F/mph, or °C/km/h.
+- Menu bar: temperature, conditions + temperature, feels like, or high/low. Or **Cycle** through the stats you pick (temperature, feels like, high/low, humidity, wind, rain chance, UV, air quality) every 3–20 seconds, with a choice of transition (Drift, Fade, Slide, Roll, Flip, Blur, Random or None; picking one plays it once on the bar; optionally the icon animates too). It holds still while you hover or the dropdown is open. The icon sits right of the text by default, so it stays pinned next to the tray while the text changes width; it can also go on the left or be hidden.
+- Refreshes every 5, 10, 15 (default), 30 or 60 minutes. If the network drops it keeps the last forecast (dimmed) and retries sooner.
+- Settings: `%LOCALAPPDATA%\Cairo Desktop\Weather\settings.json`. One shared fetch feeds every menu bar on multi-monitor setups.
+- Install: copy `CairoDesktop.Weather.dll` to the Extensions folder and restart Cairo (see [Install](#install)).
+- Icons from [Lucide](https://lucide.dev) (ISC). Weather data by Open-Meteo.com (CC BY 4.0).
 
 ## System Stats
 
