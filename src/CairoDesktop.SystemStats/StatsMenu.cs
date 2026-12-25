@@ -20,7 +20,6 @@ namespace CairoDesktop.SystemStats
         private readonly Dictionary<Stat, HeaderPart> _header = new Dictionary<Stat, HeaderPart>();
         private readonly Dictionary<Stat, MenuItem> _toggles = new Dictionary<Stat, MenuItem>();
         private readonly Section _cpu = new Section("CPU"), _memory = new Section("MEMORY"), _network = new Section("NETWORK");
-        private readonly MenuItem _widget = new MenuItem { Header = "Desktop widget", StaysOpenOnClick = true };
         private bool _subscribed;
 
         public StatsMenu(StatsService service)
@@ -57,11 +56,6 @@ namespace CairoDesktop.SystemStats
             _root.Items.Add(cardItem);
             _root.Items.Add(new Separator());
 
-            _widget.Style = itemStyle;
-            _widget.Click += (s, e) => _service.Change(x => x.ShowWidget = !x.ShowWidget);
-            AutomationProperties.SetAutomationId(_widget, "SystemStatsShowWidget");
-            _root.Items.Add(_widget);
-            _root.Items.Add(new Separator());
             foreach (var (stat, label) in new[] { (Stat.Cpu, "CPU in menu bar"), (Stat.Memory, "Memory in menu bar"), (Stat.Network, "Network in menu bar") })
             {
                 var toggle = new MenuItem { Header = label, StaysOpenOnClick = true, Style = itemStyle };
@@ -124,7 +118,6 @@ namespace CairoDesktop.SystemStats
                 _toggles[stat].IsChecked = settings.IsShown(stat);
                 _toggles[stat].IsEnabled = !(shown.Length == 1 && shown[0] == stat); // the last one stays
             }
-            _widget.IsChecked = settings.ShowWidget;
             UpdateHeader();
             UpdateCard();
         }

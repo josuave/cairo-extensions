@@ -27,6 +27,10 @@
     <Compile Include="..\Shared\ManagerStyles.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\Widgets\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(TargetFramework)' == 'net480'">
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.IO.Compression" />

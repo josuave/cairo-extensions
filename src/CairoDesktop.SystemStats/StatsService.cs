@@ -20,7 +20,7 @@ namespace CairoDesktop.SystemStats
 
         /// <summary>A new sample arrived.</summary>
         public event EventHandler Sampled;
-        /// <summary>The user changed what is shown.</summary>
+        /// <summary>The user changed what the menu bar shows.</summary>
         public event EventHandler SettingsChanged;
 
         public StatsService(ICounterSource source, StatsSettings settings)
@@ -38,13 +38,10 @@ namespace CairoDesktop.SystemStats
 
         public void SetShown(Stat stat, bool shown)
         {
-            Change(s => s.TrySetShown(stat, shown));
-        }
-
-        public void Change(Action<StatsSettings> change)
-        {
-            change(Settings);
-            try { Settings.Save(); } catch { /* still applies for this session */ }
+            if (Settings.TrySetShown(stat, shown))
+            {
+                try { Settings.Save(); } catch { /* still applies for this session */ }
+            }
             SettingsChanged?.Invoke(this, EventArgs.Empty);
         }
 

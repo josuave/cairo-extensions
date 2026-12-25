@@ -10,7 +10,6 @@
     <Compile Include="..\..\src\CairoDesktop.SystemStats\Format.cs" Link="Format.cs" />
     <Compile Include="..\..\src\CairoDesktop.SystemStats\StatsHistory.cs" Link="StatsHistory.cs" />
     <Compile Include="..\..\src\CairoDesktop.SystemStats\StatsSettings.cs" Link="StatsSettings.cs" />
-    <Compile Include="..\..\src\CairoDesktop.SystemStats\WidgetPlacement.cs" Link="WidgetPlacement.cs" />
     <Compile Include="..\..\src\CairoDesktop.SystemStats\WindowsCounters.cs" Link="WindowsCounters.cs" />
   </ItemGroup>
   <ItemGroup>

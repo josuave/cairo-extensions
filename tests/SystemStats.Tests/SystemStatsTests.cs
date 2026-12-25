@@ -123,23 +123,6 @@ public class SettingsTests
     }
 
     [Fact]
-    public void The_widget_shows_by_default_and_remembers_where_it_was_left()
-    {
-        string path = TempFile();
-        StatsSettings s = StatsSettings.Load(path);
-        Assert.True(s.ShowWidget);
-        Assert.Null(s.WidgetLeft);
-        s.WidgetLeft = -1200.5;
-        s.WidgetTop = 40;
-        s.WidgetSize = WidgetSize.Large;
-        s.Save();
-        s = StatsSettings.Load(path);
-        Assert.Equal(-1200.5, s.WidgetLeft);
-        Assert.Equal(40, s.WidgetTop);
-        Assert.Equal(WidgetSize.Large, s.WidgetSize);
-    }
-
-    [Fact]
     public void The_last_stat_cannot_be_hidden()
     {
         var s = new StatsSettings { ShowNetwork = false, ShowMemory = false };
@@ -157,28 +140,6 @@ public class SettingsTests
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         File.WriteAllText(path, json);
         Assert.True(StatsSettings.Load(path).ShownCount > 0);
-    }
-}
-
-public class WidgetPlacementTests
-{
-    [Theory]
-    [InlineData(100, 100, 100, 100)]     // fits: stays
-    [InlineData(1900, 100, 1620, 100)]   // off the right edge
-    [InlineData(100, 1000, 100, 740)]    // off the bottom
-    [InlineData(-5000, -50, 0, 30)]      // its monitor is gone
-    public void Stays_inside_the_work_area(int left, int top, int expectedLeft, int expectedTop)
-    {
-        var area = new PixelRect(0, 30, 1920, 1040);
-        PixelRect r = WidgetPlacement.Clamp(new PixelRect(left, top, left + 300, top + 300), area);
-        Assert.Equal((expectedLeft, expectedTop, 300, 300), (r.Left, r.Top, r.Width, r.Height));
-    }
-
-    [Fact]
-    public void Keeps_the_top_left_corner_when_too_big()
-    {
-        PixelRect r = WidgetPlacement.Clamp(new PixelRect(50, 50, 950, 950), new PixelRect(0, 0, 800, 600));
-        Assert.Equal((0, 0), (r.Left, r.Top));
     }
 }
 

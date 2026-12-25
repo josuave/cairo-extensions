@@ -17,6 +17,7 @@
     <ExtensionProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ThemeManager\CairoDesktop.ThemeManager.csproj</ExtensionProject>
     <WeatherProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.Weather\CairoDesktop.Weather.csproj</WeatherProject>
     <SystemStatsProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.SystemStats\CairoDesktop.SystemStats.csproj</SystemStatsProject>
+    <WidgetsProject>$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.Widgets\CairoDesktop.Widgets.csproj</WidgetsProject>
   </PropertyGroup>
 
   <!-- Default: the Xltl.Xunit package from nuget.org.
@@ -41,6 +42,8 @@
                       SetTargetFramework="TargetFramework=$(ExtensionTfm)" />
     <ProjectReference Include="$(SystemStatsProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       SetTargetFramework="TargetFramework=$(ExtensionTfm)" />
+    <ProjectReference Include="$(WidgetsProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      SetTargetFramework="TargetFramework=$(ExtensionTfm)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -55,6 +58,7 @@
     <AssemblyMetadata Include="CairoDefaultDir" Value="$(MSBuildProjectDirectory)\.cairo\publish" />
     <AssemblyMetadata Include="WeatherDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.Weather\bin\$(Configuration)\$(ExtensionTfm)'))" />
     <AssemblyMetadata Include="SystemStatsDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.SystemStats\bin\$(Configuration)\$(ExtensionTfm)'))" />
+    <AssemblyMetadata Include="WidgetsDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.Widgets\bin\$(Configuration)\$(ExtensionTfm)'))" />
     <AssemblyMetadata Include="ExtensionDefaultDir" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\CairoDesktop.ThemeManager\bin\$(Configuration)\$(ExtensionTfm)'))" />
   </ItemGroup>
 
