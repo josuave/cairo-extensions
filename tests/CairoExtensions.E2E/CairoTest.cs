@@ -14,7 +14,7 @@ public abstract class CairoTest(CairoFixture fixture) : SandboxTest(fixture)
     protected async Task<CairoUi> LaunchCairoAsync(Func<Task>? prepare = null)
     {
         await Sandbox.RunAsync("cmd.exe",
-            $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoFixture.WeatherDataDir}"" & rmdir /s /q ""{CairoFixture.WidgetsDataDir}"" & del /q ""{CairoFixture.UpdateChecksPath}"" & exit /b 0");
+            $@"/c rmdir /s /q ""{CairoFixture.ThemesDir}"" & rmdir /s /q ""{CairoFixture.ManagerDataDir}"" & rmdir /s /q ""{CairoFixture.WeatherDataDir}"" & rmdir /s /q ""{CairoFixture.SystemStatsDataDir}"" & rmdir /s /q ""{CairoFixture.WidgetsDataDir}"" & del /q ""{CairoFixture.UpdateChecksPath}"" & exit /b 0");
         await Sandbox.Files.WriteAllTextAsync(CairoFixture.SettingsPath, """{ "IsFirstRun": false, "Theme": "Default" }""");
         if (prepare != null) await prepare();
         return await StartCairoAsync();
@@ -119,6 +119,10 @@ public sealed class CairoUi(App app, WindowsSandbox sandbox)
         await WeatherSettingsMenuItem.ClickAsync();
         await Assertions.Expect(WeatherSettings).ToBeVisibleAsync();
     }
+
+    // System Stats
+    public Locator SystemStats => MenuBar.GetByAutomationId("SystemStatsMenuItem");
+    public Locator SystemStatsShowNetwork => SystemStats.GetByAutomationId("SystemStatsShowNetwork");
 
     public async Task OpenManagerAsync()
     {

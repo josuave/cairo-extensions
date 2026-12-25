@@ -25,6 +25,7 @@ jobs:
         run: |
           dotnet build src/CairoDesktop.ThemeManager -c Release
           dotnet build src/CairoDesktop.Weather -c Release
+          dotnet build src/CairoDesktop.SystemStats -c Release
           dotnet build src/CairoDesktop.Widgets -c Release
 
       - name: Build Now Playing
@@ -34,6 +35,7 @@ jobs:
         run: |
           dotnet test tests/ThemeManager.Tests -c Release
           dotnet test tests/Weather.Tests -c Release
+          dotnet test tests/SystemStats.Tests -c Release
           dotnet test tests/Widgets.Tests -c Release
 
       - name: Test Now Playing
