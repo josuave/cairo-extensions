@@ -8,6 +8,7 @@ Cairo loads any DLL in `%LOCALAPPDATA%\Cairo Desktop\Extensions\` (or `<install 
 |---|---|
 | [Theme Manager](src/CairoDesktop.ThemeManager) | Install, update and remove themes from a GitHub repo, Omarchy-style |
 | [Weather](src/CairoDesktop.Weather) | Current conditions in the menu bar, with an hourly and 7-day forecast dropdown |
+| [Now Playing](src/CairoDesktop.NowPlaying) | Current track in the menu bar, with album art, seek bar and playback controls in its dropdown |
 
 Theme Manager checks GitHub for updates in the background (see [Update checks](#update-checks)).
 
@@ -44,6 +45,18 @@ Puts the current conditions in the menu bar (line icon + temperature). Click it 
 - Settings: `%LOCALAPPDATA%\Cairo Desktop\Weather\settings.json`. One shared fetch feeds every menu bar on multi-monitor setups.
 - Install: copy `CairoDesktop.Weather.dll` to the Extensions folder and restart Cairo (see [Install](#install)).
 - Icons from [Lucide](https://lucide.dev) (ISC). Weather data by Open-Meteo.com (CC BY 4.0).
+
+## Now Playing
+
+Shows the current track in the menu bar, with a small album cover and a thin progress line. Click it for large album art on a background tinted with its colors, a seek bar, and previous / play-pause / next, shuffle and repeat. Middle-click the bar to play or pause.
+
+- Works with anything that shows up in Windows' own media controls: Spotify, browsers, Media Player and most others. No accounts or API keys.
+- Follows the player Windows considers current, the same one your keyboard's media keys control. When several are open, pick one from the dropdown; it goes back to Automatic when that player closes.
+- **Menu bar options** in the dropdown: title and artist, title only, artist only, or **Cycle** through title, artist and album (holds still while you hover); album art, a music note or no icon; progress line; hide when paused.
+- Dimmed while paused, hidden when nothing is playing.
+- What works depends on the player. Seek bar, shuffle and repeat only appear when it offers them, and buttons it doesn't support are greyed out.
+- Needs Windows 10 version 1809 or later. On older versions it stays hidden.
+- Makes no network requests. Settings: `%LOCALAPPDATA%\Cairo Desktop\NowPlaying\settings.json`.
 
 ## Update checks
 
