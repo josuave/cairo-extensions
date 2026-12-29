@@ -33,7 +33,7 @@ Adds **Themes...** to the Cairo menu. Paste a GitHub repo, click Install, click 
 - **Private repos**: click *GitHub token...* and paste a fine-grained token with read-only *Contents* access. Stored encrypted with Windows DPAPI.
 - Skips files whose name another repo already installed, reserved names (`Cairo`, `Default`), and backs up a hand-installed theme it overwrites (`.xaml.bak`).
 
-**Security:** theme XAML can instantiate .NET types when Cairo loads it. The installer rejects obvious risks (`ObjectDataProvider`, `x:Code`, code namespaces other than `System`/Cairo/ManagedShell), but it is not a sandbox. Install only repos you trust.
+**Security:** theme XAML can instantiate .NET types when Cairo loads it. The installer rejects obvious risks (`ObjectDataProvider`, `x:Code`, `x:FactoryMethod`, code namespaces other than `System`/Cairo/ManagedShell, loading another `ResourceDictionary`), but it is not a sandbox. Install only repos you trust.
 
 ## Weather
 
